@@ -34,3 +34,4 @@ export { setGlassTempo, glassTempo, QUICK, type GlassTempo } from './engine'
 // GlassCounter is a number whose digits roll to their new value on drums (the value beside a RangeSlider's label); not glass.
 export { GlassCounter, REEL, type GlassCounterProps } from './glass-counter'
 export { GlassLayer, GlassStyles, GlassSwap, GlassReveal, GLASS_REVEAL, followGlass, GLASS_CSS, useGlassTempo, type GlassLayerProps, type GlassMaterial, type GlassDroplet, type GlassOptics } from './glass-layer'
+export { GlassInput, GlassInputError, type GlassInputProps, type GlassInputSize, type GlassInputErrorProps } from './glass-input'
