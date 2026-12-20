@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+:root {
+  --font-sans: 'IBM Plex Sans Thai', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Sans Thai', monospace;
+  --lg-tint: 0.45;
+  --lg-pocket-blur: 13px;
+  --lg-card-blur: 18px;
+  --torii-red: #e05a2b;
+}
+
+html {
+  font-family: var(--font-sans);
+  background-color: #f6f0e7;
+  color: #181411;
+  overscroll-behavior-x: none;
+}
+
+html.dark {
+  background-color: #0d0907;
+  color: #f8f2ea;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-image:
+    repeating-linear-gradient(
+      60deg,
+      rgba(255, 224, 186, 0.03) 0px,
+      rgba(255, 224, 186, 0.03) 1px,
+      transparent 1px,
+      transparent 42px
+    ),
+    repeating-linear-gradient(
+      -60deg,
+      rgba(255, 224, 186, 0.03) 0px,
+      rgba(255, 224, 186, 0.03) 1px,
+      transparent 1px,
+      transparent 42px
+    );
+}
+
+html:not(.dark) body {
+  background-image:
+    repeating-linear-gradient(
+      60deg,
+      rgba(28, 20, 14, 0.035) 0px,
+      rgba(28, 20, 14, 0.035) 1px,
+      transparent 1px,
+      transparent 42px
+    ),
+    repeating-linear-gradient(
+      -60deg,
+      rgba(28, 20, 14, 0.035) 0px,
+      rgba(28, 20, 14, 0.035) 1px,
+      transparent 1px,
+      transparent 42px
+    );
+}
+
+.font-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Frosted Translucent Liquid Glass Card */
+.kura-glass-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  isolation: isolate;
+  background: rgba(255, 255, 255, 0.52);
+  backdrop-filter: blur(var(--lg-pocket-blur)) saturate(1.55);
+  -webkit-backdrop-filter: blur(var(--lg-pocket-blur)) saturate(1.55);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    inset 0 1.2px 0.8px rgba(255, 255, 255, 0.94),
+    0 10px 26px -12px rgba(15, 23, 42, 0.12);
+  transition: transform 0.24s cubic-bezier(0.22, 1.32, 0.36, 1), border-color 0.2s ease;
+}
+
+html.dark .kura-glass-card {
+  background: rgba(26, 22, 20, 0.26);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.28),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.06),
+    0 12px 28px -12px rgba(0, 0, 0, 0.52);
+}
+
+.kura-glass-pill {
+  border-radius: 9999px;
+  background: rgba(255, 252, 246, 0.64);
+  backdrop-filter: blur(14px) saturate(1.55);
+  -webkit-backdrop-filter: blur(14px) saturate(1.55);
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  box-shadow:
+    inset 0 1px 0.6px rgba(255, 255, 255, 0.92),
+    0 8px 20px -10px rgba(15, 23, 42, 0.14);
+  transition: transform 0.18s cubic-bezier(0.22, 1.28, 0.36, 1), background-color 0.18s ease;
+}
+
+html.dark .kura-glass-pill {
+  background: rgba(34, 24, 17, 0.44);
+  border: 1px solid rgba(255, 236, 204, 0.2);
+  box-shadow:
+    inset 0 1px 0.6px rgba(255, 240, 214, 0.28),
+    0 10px 24px -10px rgba(0, 0, 0, 0.6);
+}
+
+.kura-glass-pill:active,
+.kura-glass-accent:active {
+  transform: scale(0.96);
+}
+
+.kura-glass-accent {
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #c83e2b 0%, #df5a31 58%, #e7863a 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 224, 180, 0.42);
+  box-shadow:
+    inset 0 1px 0.6px rgba(255, 242, 218, 0.46),
+    0 8px 20px -6px rgba(208, 68, 42, 0.52);
+  transition: transform 0.18s cubic-bezier(0.22, 1.28, 0.36, 1), filter 0.18s ease;
+}
+
+.kura-glass-accent:hover {
+  filter: brightness(1.06);
+}
