@@ -1,85 +1,170 @@
 name: Unpack & Deploy Kura v4
 
+
+
 on:
+
   workflow_dispatch:
+
     inputs:
+
       drive_file_id:
+
         description: 'Google Drive File ID ของไฟล์ ZIP (เว้นว่างเพื่อใช้ ZIP ใน repo)'
+
         required: false
+
         default: ''
+
       release_version:
+
         description: 'ชื่อเวอร์ชันสำหรับ commit message (เช่น v4.1.0)'
+
         required: false
+
         default: 'v4.1.0'
 
+
+
 permissions:
+
   contents: write
+
   pages: write
+
   id-token: write
 
+
+
 concurrency:
+
   group: "pages"
+
   cancel-in-progress: false
 
+
+
 jobs:
+
   unpack:
+
     runs-on: ubuntu-latest
+
     steps:
+
       - name: Checkout
+
         uses: actions/checkout@v4
+
+
 
       - name: Download ZIP from Google Drive
-        if: ${{ [invalid URL]_file_id != '' }}
+
+        if: ${{ inputs.drive_file_id != '' }}
+
         run: |
+
           pip install -q gdown
-          gdown "${{ [invalid URL]_file_id }}" -O [invalid URL]
+
+          gdown "${{ inputs.drive_file_id }}" -O release.zip
+
+
 
       - name: Use local ZIP fallback
-        if: ${{ [invalid URL]_file_id == '' }}
-        run: cp [invalid URL] [invalid URL]
+
+        if: ${{ inputs.drive_file_id == '' }}
+
+        run: cp kura-v4.0.0-vite-react.zip release.zip
+
+
 
       - name: Unpack ZIP cleanly
+
         run: |
+
           rm -rf src public
-          unzip -o [invalid URL] -x ".github/workflows/*"
-          rm -f [invalid URL] [invalid URL]
+
+          unzip -o release.zip -x ".github/workflows/*"
+
+          rm -f release.zip kura-v4.0.0-vite-react.zip
+
+
 
       - name: Commit unpacked source
+
         run: |
+
           git config user.name "github-actions[bot]"
-          git config [invalid URL] "github-actions[bot]@users.noreply.github.com"
+
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
           git add -A
+
           git diff --cached --quiet || git commit -m "chore: deploy Kura ${{ inputs.release_version }}"
+
           git push
 
+
+
   deploy:
+
     needs: unpack
+
     runs-on: ubuntu-latest
+
     environment:
+
       name: github-pages
+
     steps:
+
       - name: Checkout latest main
+
         uses: actions/checkout@v4
+
         with:
+
           ref: main
 
+
+
       - name: Setup Node 22
+
         uses: actions/setup-node@v4
+
         with:
+
           node-version: 22
 
+
+
       - name: Install & Build
+
         run: |
+
           npm install
+
           npm run build
 
+
+
       - name: Setup Pages
+
         uses: actions/configure-pages@v5
 
+
+
       - name: Upload artifact
+
         uses: actions/upload-pages-artifact@v3
+
         with:
+
           path: ./dist
 
+
+
       - name: Deploy to GitHub Pages
+
         uses: actions/deploy-pages@v4
+
