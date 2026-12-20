@@ -1,5 +1,13 @@
 import React, { useState } from 'react';
-import { X } from 'lucide-react';
+import { ArrowLeftRight, Check, X } from 'lucide-react';
+import {
+  GlassActionButton,
+  GlassButton,
+  GlassInput,
+  GlassStyles,
+  GlassTabs,
+} from '@/components/liquid-glass';
+import { KuraGlassCard } from '@/components/glass/KuraGlassCard';
 import { KuraProvider, useKura } from '@/store/useKuraStore';
 import { FloatingHeader } from '@/components/layout/FloatingHeader';
 import { MobileDock } from '@/components/layout/MobileDock';
@@ -8,34 +16,99 @@ import { SummaryTab } from '@/components/tabs/SummaryTab';
 import { GoalsTab } from '@/components/tabs/GoalsTab';
 import { BillsTab } from '@/components/tabs/BillsTab';
 import { SettingsTab } from '@/components/tabs/SettingsTab';
-import { LiquidCard } from '@/components/glass/LiquidCard';
-import { LiquidButton } from '@/components/glass/LiquidButton';
 import { t } from '@/lib/utils';
+import type { Transaction } from '@/types/kura';
 
 const KuraShell: React.FC = () => {
-  const { state, toast, addQuickTransaction } = useKura();
+  const {
+    state,
+    toast,
+    addQuickTransaction,
+    updateTransaction,
+    transferBetweenPockets,
+  } = useKura();
+
+  // Quick Log / Edit Modal
   const [quickOpen, setQuickOpen] = useState(false);
+  const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [txType, setTxType] = useState<'expense' | 'income'>('expense');
   const [amount, setAmount] = useState('');
   const [desc, setDesc] = useState('');
   const [pocket, setPocket] = useState(state.pockets[0]?.name || 'freedom');
 
-  const handleSaveQuick = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const num = parseFloat(amount);
-    if (!Number.isFinite(num) || num <= 0) return;
-    await addQuickTransaction({ type: txType, amount: num, pocket, desc });
+  // Transfer / Split Money Modal
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [fromPocket, setFromPocket] = useState(state.pockets[0]?.name || 'freedom');
+  const [toPocket, setToPocket] = useState(state.pockets[1]?.name || 'เงินสำรองฉุกเฉิน');
+  const [transferAmt, setTransferAmt] = useState('');
+  const [transferDesc, setTransferDesc] = useState('');
+
+  const openQuickLog = (defaultPocket?: string) => {
+    setEditingTx(null);
+    setTxType('expense');
     setAmount('');
     setDesc('');
+    setPocket(defaultPocket || state.pockets[0]?.name || 'freedom');
+    setQuickOpen(true);
+  };
+
+  const openEditTx = (tx: Transaction) => {
+    if (tx.type === 'transfer') return;
+    setEditingTx(tx);
+    setTxType(tx.type);
+    setAmount(String(tx.amount));
+    setDesc(tx.desc);
+    setPocket(tx.pocket);
+    setQuickOpen(true);
+  };
+
+  const handleSaveQuick = async () => {
+    const num = parseFloat(amount);
+    if (!Number.isFinite(num) || num <= 0) return;
+    if (editingTx) {
+      await updateTransaction({
+        ...editingTx,
+        type: txType,
+        amount: num,
+        pocket,
+        desc,
+      });
+    } else {
+      await addQuickTransaction({ type: txType, amount: num, pocket, desc });
+    }
+    setAmount('');
+    setDesc('');
+    setEditingTx(null);
     setQuickOpen(false);
+  };
+
+  const handleTransfer = async () => {
+    const num = parseFloat(transferAmt);
+    if (!Number.isFinite(num) || num <= 0 || fromPocket === toPocket) return;
+    await transferBetweenPockets({
+      fromPocket,
+      toPocket,
+      amount: num,
+      desc: transferDesc,
+    });
+    setTransferAmt('');
+    setTransferDesc('');
+    setTransferOpen(false);
   };
 
   return (
     <div className="min-h-dvh pb-24 md:pb-10">
-      <FloatingHeader onOpenQuickLog={() => setQuickOpen(true)} />
+      <GlassStyles />
+      <FloatingHeader onOpenQuickLog={openQuickLog} />
 
       <main className="mx-auto max-w-5xl px-3 pt-4 sm:px-4">
-        {state.activeTab === 'home' && <HomeTab />}
+        {state.activeTab === 'home' && (
+          <HomeTab
+            onOpenQuickLog={openQuickLog}
+            onOpenTransfer={() => setTransferOpen(true)}
+            onEditTx={openEditTx}
+          />
+        )}
         {state.activeTab === 'summary' && <SummaryTab />}
         {state.activeTab === 'goals' && <GoalsTab />}
         {state.activeTab === 'bills' && <BillsTab />}
@@ -44,51 +117,61 @@ const KuraShell: React.FC = () => {
 
       <MobileDock />
 
+      {/* Quick Log / Edit Transaction Modal */}
       {quickOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
           onClick={() => setQuickOpen(false)}
         >
-          <LiquidCard
+          <KuraGlassCard
             className="w-full max-w-md p-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-sm font-bold">
-                {t(state.lang, 'บันทึกรายการด่วน', 'Quick Log')}
+                {editingTx
+                  ? t(state.lang, 'แก้ไขรายการ', 'Edit Transaction')
+                  : t(state.lang, 'บันทึกรายการด่วน', 'Quick Log')}
               </h3>
-              <LiquidButton className="h-8 w-8 p-0" onClick={() => setQuickOpen(false)}>
+              <GlassButton
+                size="sm"
+                className="h-8 w-8 p-0"
+                onClick={() => setQuickOpen(false)}
+                aria-label="Close"
+              >
                 <X className="h-4 w-4" />
-              </LiquidButton>
+              </GlassButton>
             </div>
-            <form onSubmit={(e) => void handleSaveQuick(e)} className="space-y-3">
-              <div className="grid grid-cols-2 gap-2">
-                <LiquidButton
-                  variant={txType === 'expense' ? 'accent' : 'pill'}
-                  onClick={() => setTxType('expense')}
-                >
-                  {t(state.lang, 'รายจ่าย', 'Expense')}
-                </LiquidButton>
-                <LiquidButton
-                  variant={txType === 'income' ? 'accent' : 'pill'}
-                  onClick={() => setTxType('income')}
-                >
-                  {t(state.lang, 'รายรับ', 'Income')}
-                </LiquidButton>
+
+            <div className="space-y-3">
+              <div className="flex justify-center">
+                <GlassTabs<'expense' | 'income'>
+                  aria-label="Transaction type"
+                  size="md"
+                  value={txType}
+                  onValueChange={setTxType}
+                  options={[
+                    { value: 'expense', label: t(state.lang, 'รายจ่าย', 'Expense') },
+                    { value: 'income', label: t(state.lang, 'รายรับ', 'Income') },
+                  ]}
+                />
               </div>
-              <input
+
+              <GlassInput
+                size="lg"
                 type="number"
                 step="0.01"
-                required
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onValueChange={setAmount}
                 placeholder="0.00"
-                className="font-num w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-lg font-bold outline-none focus:border-[#e05a2b]"
+                inputClassName="font-num text-lg font-bold"
+                clearLabel={t(state.lang, 'ล้าง', 'Clear')}
               />
+
               <select
                 value={pocket}
                 onChange={(e) => setPocket(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-neutral-900 px-3 py-2 text-xs outline-none"
+                className="w-full rounded-2xl border border-white/15 bg-black/10 px-3.5 py-2.5 text-xs outline-none dark:bg-neutral-900/90"
               >
                 {state.pockets.map((p) => (
                   <option key={p.id || p.name} value={p.name}>
@@ -96,18 +179,129 @@ const KuraShell: React.FC = () => {
                   </option>
                 ))}
               </select>
-              <input
+
+              <GlassInput
+                size="md"
                 type="text"
                 value={desc}
-                onChange={(e) => setDesc(e.target.value)}
+                onValueChange={setDesc}
                 placeholder={t(state.lang, 'รายละเอียด / #tag', 'Note / #tag')}
-                className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs outline-none focus:border-[#e05a2b]"
+                clearLabel={t(state.lang, 'ล้าง', 'Clear')}
               />
-              <LiquidButton type="submit" variant="accent" className="w-full py-2.5">
-                {t(state.lang, 'บันทึกรายการ', 'Save Transaction')}
-              </LiquidButton>
-            </form>
-          </LiquidCard>
+
+              <GlassActionButton
+                size="md"
+                sweep={false}
+                material="tinted"
+                className="w-full bg-[#e05a2b] text-white"
+                onAction={handleSaveQuick}
+                icon={<Check className="h-4 w-4" />}
+                successLabel={t(state.lang, 'บันทึกแล้ว', 'Saved')}
+                resetAfter={1200}
+              >
+                {editingTx
+                  ? t(state.lang, 'อัปเดตรายการ', 'Update Transaction')
+                  : t(state.lang, 'บันทึกรายการ', 'Save Transaction')}
+              </GlassActionButton>
+            </div>
+          </KuraGlassCard>
+        </div>
+      )}
+
+      {/* Split Money / Transfer Between Pockets Modal */}
+      {transferOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+          onClick={() => setTransferOpen(false)}
+        >
+          <KuraGlassCard
+            className="w-full max-w-md p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="flex items-center gap-2 text-sm font-bold">
+                <ArrowLeftRight className="h-4 w-4 text-[#e05a2b]" />
+                {t(state.lang, 'แบ่งเงิน / โอนระหว่างกระเป๋า', 'Split / Transfer Money')}
+              </h3>
+              <GlassButton
+                size="sm"
+                className="h-8 w-8 p-0"
+                onClick={() => setTransferOpen(false)}
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </GlassButton>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="mb-1 block text-[11px] opacity-65">
+                  {t(state.lang, 'จากกระเป๋า', 'From Pocket')}
+                </label>
+                <select
+                  value={fromPocket}
+                  onChange={(e) => setFromPocket(e.target.value)}
+                  className="w-full rounded-2xl border border-white/15 bg-black/10 px-3.5 py-2.5 text-xs outline-none dark:bg-neutral-900/90"
+                >
+                  {state.pockets.map((p) => (
+                    <option key={p.id || p.name} value={p.name}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11px] opacity-65">
+                  {t(state.lang, 'ไปกระเป๋า', 'To Pocket')}
+                </label>
+                <select
+                  value={toPocket}
+                  onChange={(e) => setToPocket(e.target.value)}
+                  className="w-full rounded-2xl border border-white/15 bg-black/10 px-3.5 py-2.5 text-xs outline-none dark:bg-neutral-900/90"
+                >
+                  {state.pockets.map((p) => (
+                    <option key={p.id || p.name} value={p.name}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <GlassInput
+                size="lg"
+                type="number"
+                step="0.01"
+                value={transferAmt}
+                onValueChange={setTransferAmt}
+                placeholder="0.00"
+                inputClassName="font-num text-lg font-bold"
+                clearLabel={t(state.lang, 'ล้าง', 'Clear')}
+              />
+
+              <GlassInput
+                size="md"
+                type="text"
+                value={transferDesc}
+                onValueChange={setTransferDesc}
+                placeholder={t(state.lang, 'บันทึกเพิ่มเติม (ไม่บังคับ)', 'Note (optional)')}
+                clearLabel={t(state.lang, 'ล้าง', 'Clear')}
+              />
+
+              <GlassActionButton
+                size="md"
+                sweep={false}
+                material="tinted"
+                className="w-full bg-[#e05a2b] text-white"
+                onAction={handleTransfer}
+                icon={<ArrowLeftRight className="h-4 w-4" />}
+                successLabel={t(state.lang, 'โอนย้ายแล้ว', 'Transferred')}
+                resetAfter={1200}
+              >
+                {t(state.lang, 'ยืนยันการโอนย้าย', 'Confirm Transfer')}
+              </GlassActionButton>
+            </div>
+          </KuraGlassCard>
         </div>
       )}
 

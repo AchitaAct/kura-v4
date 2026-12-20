@@ -1,5 +1,6 @@
 {
-  "version": "4.0.0",
+  "version": "4.1.0",
   "stack": "vite-react-ts",
-  "updatedAt": "2026-12-21T03:50:00+07:00"
+  "updatedAt": "2026-12-21T03:50:00+07:00",
+  "buildDate": "2026-12-21"
 }

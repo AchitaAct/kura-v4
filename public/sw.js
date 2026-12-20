@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kura-v4.0.0-cache';
+const CACHE_NAME = 'kura-v4.1.0-cache';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

@@ -1,6 +1,7 @@
 export type MainTab = 'home' | 'summary' | 'goals' | 'bills' | 'settings';
 export type SubBillTab = 'bills' | 'shopping' | 'debts' | 'history';
 export type SubGoalTab = 'goals' | 'portfolio';
+export type PocketViewMode = 'grid' | 'voronoi';
 
 export interface Pocket {
   id: string;
@@ -60,6 +61,15 @@ export interface ShoppingItem {
   owned?: boolean;
 }
 
+export interface PurchaseHistoryItem {
+  id: string;
+  date: string;
+  name: string;
+  price: number;
+  category?: string;
+  note?: string;
+}
+
 export interface PortfolioItem {
   id: string;
   symbol: string;
@@ -76,11 +86,13 @@ export interface KuraState {
   goals: GoalItem[];
   debts: DebtItem[];
   shopping: ShoppingItem[];
+  purchaseHistory: PurchaseHistoryItem[];
   portfolio: PortfolioItem[];
   dark: boolean;
   lang: 'th' | 'en';
   privacy: boolean;
   glassTint: number;
+  pocketView: PocketViewMode;
   activeTab: MainTab;
   subBill: SubBillTab;
   subGoal: SubGoalTab;
