@@ -3,6 +3,7 @@ import {
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
+  ChevronDown,
   LayoutGrid,
   Pencil,
   Plus,
@@ -35,15 +36,29 @@ export const HomeTab: React.FC<HomeTabProps> = ({
   onOpenTransfer,
   onEditTx,
 }) => {
-  const { state, setPocketView, deleteTransaction } = useKura();
+  const { state, setPocketView, setActiveTab, setSubBill, deleteTransaction } = useKura();
   const [searchQuery, setSearchQuery] = useState('');
+  const [dueBillsOpen, setDueBillsOpen] = useState(false);
 
   const totalBalance = useMemo(
     () => state.pockets.reduce((sum, p) => sum + (Number(p.balance) || 0), 0),
     [state.pockets]
   );
 
-  // Safe-to-Spend: spendable pockets (freedom + shopping budget + k bank) divided by remaining days in month
+  // Current month income & expense mini-stats (v3.90.0 hero bar)
+  const monthStats = useMemo(() => {
+    const ym = new Date().toISOString().slice(0, 7);
+    let inc = 0;
+    let exp = 0;
+    for (const tx of state.txs) {
+      if (!(tx.date || '').startsWith(ym)) continue;
+      if (tx.type === 'income') inc += tx.amount;
+      if (tx.type === 'expense') exp += tx.amount;
+    }
+    return { inc, exp };
+  }, [state.txs]);
+
+  // Safe-to-Spend: spendable pockets divided by remaining days in month
   const safeToSpend = useMemo(() => {
     const spendableNames = new Set(['freedom', 'shopping budget', 'k bank']);
     const spendable = state.pockets
@@ -58,6 +73,12 @@ export const HomeTab: React.FC<HomeTabProps> = ({
       daily: spendable / daysLeft,
     };
   }, [state.pockets]);
+
+  const unpaidBills = useMemo(() => state.bills.filter((b) => !b.paid), [state.bills]);
+  const unpaidTotal = useMemo(
+    () => unpaidBills.reduce((s, b) => s + (Number(b.amount) || 0), 0),
+    [unpaidBills]
+  );
 
   const filteredTxs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -76,22 +97,31 @@ export const HomeTab: React.FC<HomeTabProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* Hero Net Worth + Safe-to-Spend */}
+      {/* v3.90.0-Faithful Hero Net Worth + Safe-to-Spend */}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <KuraGlassCard className="p-5 md:col-span-2" accentColor="#e05a2b">
+        <KuraGlassCard className="p-5 md:col-span-2">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-xs font-medium opacity-65">
+              <p className="text-[11px] font-medium uppercase tracking-wider opacity-60">
                 {t(state.lang, 'ยอดเงินรวมทุกกระเป๋า', 'Total Net Worth')}
               </p>
               <div className="font-num mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
                 {formatAmount(totalBalance, 2, state.privacy)}
               </div>
-              <p className="mt-1.5 text-[11px] opacity-60">
-                {state.pockets.length} {t(state.lang, 'กระเป๋า • ซิงก์ Google Sheet อัตโนมัติ', 'pockets • Auto-synced with Google Sheet')}
-              </p>
+              <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[11px]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-0.5 font-num font-medium text-emerald-400">
+                  +{formatAmount(monthStats.inc, 0, state.privacy)}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/12 px-2.5 py-0.5 font-num font-medium text-rose-400">
+                  -{formatAmount(monthStats.exp, 0, state.privacy)}
+                </span>
+                <span className="opacity-55">
+                  {state.pockets.length} {t(state.lang, 'กระเป๋า', 'pockets')}
+                </span>
+              </div>
             </div>
-            <GlassButtonGroup size="sm" material="clear">
+
+            <GlassButtonGroup size="sm" material="clear" tint={state.dark ? 0.2 : 0.35}>
               <GlassButtonGroupItem onClick={() => onOpenQuickLog()}>
                 <Plus className="mr-1 h-3.5 w-3.5" />
                 {t(state.lang, 'บันทึก', 'Log')}
@@ -106,13 +136,13 @@ export const HomeTab: React.FC<HomeTabProps> = ({
         </KuraGlassCard>
 
         <KuraGlassCard className="p-5" accentColor="#10b981">
-          <p className="text-xs font-medium opacity-65">
+          <p className="text-[11px] font-medium uppercase tracking-wider opacity-60">
             {t(state.lang, 'ใช้ได้อย่างสบายใจ / วัน', 'Safe-to-Spend / Day')}
           </p>
-          <div className="font-num mt-1 text-2xl font-bold text-emerald-400">
+          <div className="font-num mt-1 text-3xl font-bold tracking-tight text-emerald-400">
             {formatAmount(safeToSpend.daily, 0, state.privacy)}
           </div>
-          <p className="mt-1.5 text-[11px] opacity-65">
+          <p className="mt-2.5 text-[11px] opacity-65">
             {t(
               state.lang,
               `งบใช้ได้ ${formatAmount(safeToSpend.spendable, 0, state.privacy)} • เหลือ ${safeToSpend.daysLeft} วัน`,
@@ -122,7 +152,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
         </KuraGlassCard>
       </div>
 
-      {/* Pockets Section Header + Grid/Voronoi Toggle */}
+      {/* Pockets Section Header + Grid/Voronoi Toggle (4-column like v3.90.0) */}
       <section>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
           <h2 className="text-sm font-semibold opacity-85">
@@ -157,7 +187,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
             onSelectPocket={(name) => onOpenQuickLog(name)}
           />
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {state.pockets.map((p) => {
               const pct = p.target ? Math.min(100, Math.round((p.balance / p.target) * 100)) : null;
               return (
@@ -197,6 +227,61 @@ export const HomeTab: React.FC<HomeTabProps> = ({
           </div>
         )}
       </section>
+
+      {/* v3.90.0 Collapsible Upcoming Bills Summary Pill */}
+      <KuraGlassCard className="overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setDueBillsOpen((o) => !o)}
+          className="flex w-full items-center justify-between px-4 py-3 text-xs transition hover:bg-black/5 dark:hover:bg-white/5"
+        >
+          <span className="flex items-center gap-2.5 font-medium">
+            <span className="font-num flex h-5 w-5 items-center justify-center rounded-full bg-black/10 text-[11px] font-semibold dark:bg-white/15">
+              {unpaidBills.length}
+            </span>
+            <span>{t(state.lang, 'บิลที่ยังไม่ได้จ่ายเดือนนี้', 'Upcoming Unpaid Bills')}</span>
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="font-num font-semibold opacity-80">
+              {formatAmount(unpaidTotal, 0, state.privacy)}
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 opacity-60 transition-transform ${dueBillsOpen ? 'rotate-180' : ''}`}
+            />
+          </span>
+        </button>
+        {dueBillsOpen && (
+          <div className="border-t border-black/5 px-4 py-3 text-xs dark:border-white/10">
+            {unpaidBills.length === 0 ? (
+              <p className="py-1 opacity-60">
+                {t(state.lang, 'ไม่มีบิลค้างจ่ายในเดือนนี้', 'All bills paid for this month')}
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {unpaidBills.map((b) => (
+                  <div key={b.id} className="flex items-center justify-between">
+                    <span>{b.name}</span>
+                    <span className="font-num font-semibold">
+                      {formatAmount(b.amount, 2, state.privacy)}
+                    </span>
+                  </div>
+                ))}
+                <div className="pt-1">
+                  <GlassButton
+                    size="sm"
+                    onClick={() => {
+                      setSubBill('bills');
+                      setActiveTab('bills');
+                    }}
+                  >
+                    {t(state.lang, 'จัดการบิลทั้งหมด', 'Manage all bills')}
+                  </GlassButton>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </KuraGlassCard>
 
       {/* Recent Transactions with #tag search + Edit / Delete */}
       <section>

@@ -2,9 +2,11 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { callGasAction, enqueueDelta, fetchGasState, loadGasConfig, saveGasConfig } from '@/services/kuraApi';
 import { extractTags } from '@/lib/optics';
 import type {
+  BackdropMode,
   BillItem,
   DebtItem,
   GasConfig,
+  GlassStyleMode,
   GoalItem,
   KuraState,
   MainTab,
@@ -45,7 +47,11 @@ const INITIAL_STATE: KuraState = {
   dark: true,
   lang: 'th',
   privacy: false,
-  glassTint: 45,
+  backdrop: 'grid',
+  glassStyle: 'crystal',
+  glassTint: 28,
+  glassRefraction: 165,
+  glassDispersion: 70,
   pocketView: 'grid',
   activeTab: 'home',
   subBill: 'bills',
@@ -64,10 +70,14 @@ interface KuraContextValue {
   setSubBill: (sub: SubBillTab) => void;
   setSubGoal: (sub: SubGoalTab) => void;
   setPocketView: (mode: PocketViewMode) => void;
+  setBackdrop: (mode: BackdropMode) => void;
+  setGlassStyle: (mode: GlassStyleMode) => void;
   toggleDark: () => void;
   togglePrivacy: () => void;
   setLang: (lang: 'th' | 'en') => void;
   setGlassTint: (val: number) => void;
+  setGlassRefraction: (val: number) => void;
+  setGlassDispersion: (val: number) => void;
   updateGasConfig: (cfg: GasConfig) => void;
   syncFromSheet: () => Promise<void>;
   addQuickTransaction: (payload: {
@@ -136,9 +146,10 @@ export const KuraProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', state.dark);
+    document.documentElement.setAttribute('data-backdrop', state.backdrop);
     const tNorm = Math.max(0, Math.min(1, state.glassTint / 100));
     document.documentElement.style.setProperty('--lg-tint', tNorm.toFixed(2));
-    document.documentElement.style.setProperty('--lg-pocket-blur', `${Math.round(9 + tNorm * 9)}px`);
+    document.documentElement.style.setProperty('--lg-pocket-blur', `${Math.round(8 + tNorm * 10)}px`);
     try {
       localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(state));
     } catch {
@@ -449,10 +460,14 @@ export const KuraProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setSubBill: (subBill) => setState((s) => ({ ...s, subBill })),
         setSubGoal: (subGoal) => setState((s) => ({ ...s, subGoal })),
         setPocketView: (pocketView) => setState((s) => ({ ...s, pocketView })),
+        setBackdrop: (backdrop) => setState((s) => ({ ...s, backdrop })),
+        setGlassStyle: (glassStyle) => setState((s) => ({ ...s, glassStyle })),
         toggleDark: () => setState((s) => ({ ...s, dark: !s.dark })),
         togglePrivacy: () => setState((s) => ({ ...s, privacy: !s.privacy })),
         setLang: (lang) => setState((s) => ({ ...s, lang })),
         setGlassTint: (glassTint) => setState((s) => ({ ...s, glassTint })),
+        setGlassRefraction: (glassRefraction) => setState((s) => ({ ...s, glassRefraction })),
+        setGlassDispersion: (glassDispersion) => setState((s) => ({ ...s, glassDispersion })),
         updateGasConfig: (cfg) => {
           saveGasConfig(cfg);
           setGasConfig(cfg);

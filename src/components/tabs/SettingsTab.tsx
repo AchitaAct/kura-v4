@@ -11,6 +11,7 @@ import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider';
 import { KuraGlassCard } from '@/components/glass/KuraGlassCard';
 import { useKura } from '@/store/useKuraStore';
 import { t } from '@/lib/utils';
+import type { BackdropMode, GlassStyleMode } from '@/types/kura';
 
 type GuideSection = 'start' | 'glass' | 'sync';
 
@@ -23,7 +24,11 @@ export const SettingsTab: React.FC = () => {
     toggleDark,
     togglePrivacy,
     setLang,
+    setBackdrop,
+    setGlassStyle,
     setGlassTint,
+    setGlassRefraction,
+    setGlassDispersion,
   } = useKura();
 
   const [url, setUrl] = useState(gasConfig.url);
@@ -80,7 +85,7 @@ export const SettingsTab: React.FC = () => {
               size="md"
               sweep={false}
               material="tinted"
-              className="bg-[#e05a2b] text-white"
+              className="bg-slate-900 text-white dark:bg-white dark:text-slate-950"
               onAction={() => updateGasConfig({ url, pin })}
               icon={<Save className="h-4 w-4" />}
               successLabel={t(state.lang, 'บันทึกแล้ว', 'Saved')}
@@ -103,15 +108,15 @@ export const SettingsTab: React.FC = () => {
         </div>
       </KuraGlassCard>
 
-      {/* Display & Real WebGL2 Liquid Glass Controls (No Aurora Glow, No Desktop Swipe-Back) */}
+      {/* Display & Real WebGL2 Liquid Glass Studio Controls */}
       <KuraGlassCard className="space-y-5 p-5">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-sm font-semibold">
-              {t(state.lang, 'การแสดงผล & Liquid Glass', 'Display & Liquid Glass')}
+              {t(state.lang, 'การแสดงผล & Liquid Glass Studio', 'Display & Liquid Glass Studio')}
             </h3>
             <p className="text-[11px] opacity-60">
-              {t(state.lang, 'WebGL2 DOM Refraction (RI 1.40)', 'WebGL2 DOM Refraction (RI 1.40)')}
+              {t(state.lang, 'WebGL2 Bezel Refraction + Chromatic Dispersion', 'WebGL2 Bezel Refraction + Chromatic Dispersion')}
             </p>
           </div>
           <GlassButton
@@ -129,7 +134,7 @@ export const SettingsTab: React.FC = () => {
           <Switch
             size="md"
             theme={controlTheme}
-            color="#e05a2b"
+            color="#38bdf8"
             checked={state.dark}
             onChange={() => toggleDark()}
           />
@@ -140,13 +145,13 @@ export const SettingsTab: React.FC = () => {
           <Switch
             size="md"
             theme={controlTheme}
-            color="#e05a2b"
+            color="#38bdf8"
             checked={state.privacy}
             onChange={() => togglePrivacy()}
           />
         </div>
 
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-medium">{t(state.lang, 'ภาษา / Language', 'Language')}</span>
           <GlassTabs<'th' | 'en'>
             aria-label="Language"
@@ -160,16 +165,70 @@ export const SettingsTab: React.FC = () => {
           />
         </div>
 
-        <div className="pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-medium">{t(state.lang, 'พื้นหลัง (Backdrop)', 'Backdrop')}</span>
+          <GlassTabs<BackdropMode>
+            aria-label="Backdrop"
+            size="sm"
+            value={state.backdrop}
+            onValueChange={setBackdrop}
+            options={[
+              { value: 'grid', label: 'Grid' },
+              { value: 'dots', label: 'Dots' },
+              { value: 'mesh', label: 'Mesh' },
+              { value: 'minimal', label: 'Clean' },
+            ]}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-medium">{t(state.lang, 'สไตล์กระจก (Glass Style)', 'Glass Style')}</span>
+          <GlassTabs<GlassStyleMode>
+            aria-label="Glass style"
+            size="sm"
+            value={state.glassStyle}
+            onValueChange={setGlassStyle}
+            options={[
+              { value: 'crystal', label: t(state.lang, 'คริสตัลใส (Crystal)', 'Crystal') },
+              { value: 'frosted', label: t(state.lang, 'ฝ้าขุ่น (Frosted)', 'Frosted') },
+            ]}
+          />
+        </div>
+
+        <div className="space-y-4 pt-1">
           <RangeSlider
-            label={t(state.lang, 'ความขุ่นฝ้า & การหักเห Liquid Glass (%)', 'Liquid Glass Frost & Refraction (%)')}
-            min={10}
+            label={t(state.lang, 'ความขุ่นฝ้า / ทินต์กระจก (%)', 'Glass Tint / Frost (%)')}
+            min={0}
             max={90}
             step={1}
             value={state.glassTint}
             onChange={setGlassTint}
             theme={controlTheme}
-            color="#e05a2b"
+            color="#38bdf8"
+            size="md"
+            showValue
+          />
+          <RangeSlider
+            label={t(state.lang, 'แรงหักเหแสงขอบกระจก (Refraction %)', 'Bezel Refraction (%)')}
+            min={50}
+            max={260}
+            step={5}
+            value={state.glassRefraction}
+            onChange={setGlassRefraction}
+            theme={controlTheme}
+            color="#38bdf8"
+            size="md"
+            showValue
+          />
+          <RangeSlider
+            label={t(state.lang, 'การแยกสีรุ้งขอบกระจก (Dispersion %)', 'Chromatic Dispersion (%)')}
+            min={0}
+            max={140}
+            step={5}
+            value={state.glassDispersion}
+            onChange={setGlassDispersion}
+            theme={controlTheme}
+            color="#38bdf8"
             size="md"
             showValue
           />
@@ -188,7 +247,7 @@ export const SettingsTab: React.FC = () => {
           >
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-sm font-bold">
-                {t(state.lang, 'คู่มือการใช้งาน Kura v4.1', 'Kura v4.1 User Guide')}
+                {t(state.lang, 'คู่มือการใช้งาน Kura v4.2', 'Kura v4.2 User Guide')}
               </h3>
               <GlassButton
                 size="sm"
@@ -216,14 +275,14 @@ export const SettingsTab: React.FC = () => {
                     onClick={() => setGuideSec(id)}
                     className={`flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
                       active
-                        ? 'border-[#e05a2b]/60 bg-[#e05a2b]/18 text-[#ff865c]'
+                        ? 'border-sky-400/60 bg-sky-400/15 text-sky-300'
                         : 'border-white/15 bg-white/5 opacity-75 hover:opacity-100'
                     }`}
                   >
                     <span
                       className={`h-2 w-2 rounded-full ${
                         active
-                          ? 'bg-[#e05a2b] shadow-[0_0_8px_#e05a2b]'
+                          ? 'bg-sky-400 shadow-[0_0_8px_#38bdf8]'
                           : 'bg-current opacity-35'
                       }`}
                     />
@@ -257,15 +316,15 @@ export const SettingsTab: React.FC = () => {
                   <p>
                     {t(
                       state.lang,
-                      '• Kura v4.1 ใช้เอนจิน WebGL2 Liquid Glass จริงในการหักเหฉากหลัง (Refractive Index 1.40) พร้อมเลนส์ขยายที่เลื่อนตามแท็บ',
-                      '• Kura v4.1 uses a real WebGL2 Liquid Glass refraction engine (RI 1.40) with a travelling magnifying lens across tabs.'
+                      '• โหมด Crystal ใช้ WebGL2 Bezel Refraction + Chromatic Dispersion หักเหเส้นพื้นหลังและสะท้อนแสงตามเมาส์จริงเหมือน liquid-glass-studio',
+                      '• Crystal mode uses WebGL2 Bezel Refraction + Chromatic Dispersion to bend the backdrop and track light live.'
                     )}
                   </p>
                   <p>
                     {t(
                       state.lang,
-                      '• ปรับระดับความขุ่นฝ้าและการหักเหได้แบบเรียลไทม์จากสไลเดอร์ในหน้าตั้งค่านี้',
-                      '• Adjust frost and refraction live using the RangeSlider right here in Settings.'
+                      '• ปรับลายพื้นหลัง (Grid / Dots / Mesh) และจูน Refraction / Dispersion ได้แบบเรียลไทม์จากสไลเดอร์ในหน้านี้',
+                      '• Switch backdrop patterns and tune Refraction / Dispersion live with the sliders right here.'
                     )}
                   </p>
                 </>

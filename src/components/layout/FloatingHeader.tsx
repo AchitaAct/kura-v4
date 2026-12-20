@@ -62,20 +62,21 @@ export const FloatingHeader: React.FC<FloatingHeaderProps> = ({ onOpenQuickLog }
   return (
     <header className="sticky top-0 z-40 w-full bg-transparent px-3 pt-3 sm:px-4">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-2">
-        {/* Brand Pill */}
+        {/* Sleek v3.90.0 Monochrome Brand Pill */}
         <GlassButton
           size="md"
           material="clear"
+          tint={state.dark ? 0.22 : 0.35}
           onClick={() => setActiveTab('home')}
           className="px-3.5"
         >
           <span className="flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-[#c83e2b] to-[#e7863a] text-[11px] font-bold text-white shadow-sm">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 text-[11px] font-bold text-white shadow-sm dark:bg-white dark:text-slate-950">
               蔵
             </span>
             <span className="text-sm font-bold tracking-tight">Kura</span>
-            <span className="rounded-full bg-[#e05a2b]/18 px-1.5 py-0.5 text-[10px] font-semibold text-[#e05a2b]">
-              v4.1
+            <span className="rounded-full bg-black/8 px-1.5 py-0.5 font-mono text-[10px] font-semibold opacity-75 dark:bg-white/12">
+              v4.2
             </span>
           </span>
         </GlassButton>
@@ -93,7 +94,7 @@ export const FloatingHeader: React.FC<FloatingHeaderProps> = ({ onOpenQuickLog }
 
         {/* Right Utility Glass Controls */}
         <div className="flex items-center gap-2">
-          <GlassButtonGroup size="md" material="clear">
+          <GlassButtonGroup size="md" material="clear" tint={state.dark ? 0.22 : 0.35}>
             <GlassButtonGroupItem
               onClick={togglePrivacy}
               aria-label={t(state.lang, 'ซ่อนยอดเงิน', 'Toggle privacy')}
@@ -113,7 +114,7 @@ export const FloatingHeader: React.FC<FloatingHeaderProps> = ({ onOpenQuickLog }
               aria-label={t(state.lang, 'ซิงก์กับ Google Sheet', 'Sync with Google Sheet')}
             >
               <RefreshCw
-                className={`h-4 w-4 ${syncStatus === 'syncing' ? 'animate-spin text-[#e05a2b]' : ''}`}
+                className={`h-4 w-4 ${syncStatus === 'syncing' ? 'animate-spin text-sky-400' : ''}`}
               />
             </GlassButtonGroupItem>
           </GlassButtonGroup>
@@ -124,7 +125,7 @@ export const FloatingHeader: React.FC<FloatingHeaderProps> = ({ onOpenQuickLog }
             icon={<Plus className="h-4 w-4" />}
             iconPosition="start"
             onClick={() => onOpenQuickLog()}
-            className="bg-[#e05a2b] px-4 text-white"
+            className="bg-slate-900 px-4 text-white dark:bg-white dark:text-slate-950"
           >
             <span className="hidden sm:inline">{t(state.lang, 'บันทึก', 'Log')}</span>
           </GlassButton>

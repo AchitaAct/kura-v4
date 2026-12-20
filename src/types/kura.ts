@@ -2,6 +2,8 @@ export type MainTab = 'home' | 'summary' | 'goals' | 'bills' | 'settings';
 export type SubBillTab = 'bills' | 'shopping' | 'debts' | 'history';
 export type SubGoalTab = 'goals' | 'portfolio';
 export type PocketViewMode = 'grid' | 'voronoi';
+export type BackdropMode = 'grid' | 'dots' | 'mesh' | 'minimal';
+export type GlassStyleMode = 'crystal' | 'frosted';
 
 export interface Pocket {
   id: string;
@@ -91,7 +93,11 @@ export interface KuraState {
   dark: boolean;
   lang: 'th' | 'en';
   privacy: boolean;
+  backdrop: BackdropMode;
+  glassStyle: GlassStyleMode;
   glassTint: number;
+  glassRefraction: number;
+  glassDispersion: number;
   pocketView: PocketViewMode;
   activeTab: MainTab;
   subBill: SubBillTab;

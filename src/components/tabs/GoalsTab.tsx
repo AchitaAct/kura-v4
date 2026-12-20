@@ -32,7 +32,7 @@ export const GoalsTab: React.FC = () => {
     const target = parseFloat(gTarget);
     const current = parseFloat(gCurrent) || 0;
     if (!gName.trim() || !Number.isFinite(target) || target <= 0) return;
-    await addGoal({ name: gName.trim(), current, target, color: '#e05a2b' });
+    await addGoal({ name: gName.trim(), current, target, color: '#38bdf8' });
     setGName('');
     setGTarget('');
     setGCurrent('');
@@ -105,7 +105,7 @@ export const GoalsTab: React.FC = () => {
                 size="sm"
                 sweep={false}
                 material="tinted"
-                className="bg-[#e05a2b] text-white"
+                className="bg-slate-900 text-white dark:bg-white dark:text-slate-950"
                 onAction={handleAddGoal}
                 successLabel={t(state.lang, 'เพิ่มแล้ว', 'Added')}
                 resetAfter={1400}
@@ -125,7 +125,7 @@ export const GoalsTab: React.FC = () => {
               state.goals.map((g) => {
                 const pct = g.target > 0 ? Math.min(100, Math.round((g.current / g.target) * 100)) : 0;
                 return (
-                  <KuraGlassCard key={g.id} className="p-4" accentColor={g.color || '#e05a2b'}>
+                  <KuraGlassCard key={g.id} className="p-4" accentColor={g.color || '#38bdf8'}>
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <p className="text-sm font-semibold">{g.name}</p>
@@ -146,7 +146,7 @@ export const GoalsTab: React.FC = () => {
                     <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
                       <div
                         className="h-full rounded-full transition-all duration-300"
-                        style={{ width: `${pct}%`, backgroundColor: g.color || '#e05a2b' }}
+                        style={{ width: `${pct}%`, backgroundColor: g.color || '#38bdf8' }}
                       />
                     </div>
                     <div className="mt-3 flex gap-2">
@@ -198,7 +198,7 @@ export const GoalsTab: React.FC = () => {
                 size="sm"
                 sweep={false}
                 material="tinted"
-                className="bg-[#e05a2b] text-white"
+                className="bg-slate-900 text-white dark:bg-white dark:text-slate-950"
                 onAction={handleAddPortfolio}
                 successLabel={t(state.lang, 'เพิ่มแล้ว', 'Added')}
                 resetAfter={1400}

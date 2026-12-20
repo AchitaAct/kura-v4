@@ -93,7 +93,7 @@ export const BillsTab: React.FC = () => {
                 size="sm"
                 sweep={false}
                 material="tinted"
-                className="bg-[#e05a2b] text-white"
+                className="bg-slate-900 text-white dark:bg-white dark:text-slate-950"
                 onAction={async () => {
                   const amt = parseFloat(billAmount);
                   if (!billName.trim() || !Number.isFinite(amt) || amt <= 0) return;
@@ -162,7 +162,7 @@ export const BillsTab: React.FC = () => {
                 size="sm"
                 sweep={false}
                 material="tinted"
-                className="bg-[#e05a2b] text-white"
+                className="bg-slate-900 text-white dark:bg-white dark:text-slate-950"
                 onAction={async () => {
                   const price = parseFloat(shopPrice);
                   if (!shopName.trim() || !Number.isFinite(price) || price <= 0) return;
@@ -190,7 +190,7 @@ export const BillsTab: React.FC = () => {
                     <Checkbox
                       size="sm"
                       theme={controlTheme}
-                      color="#e05a2b"
+                      color="#38bdf8"
                       checked={Boolean(s.owned)}
                       onChange={() => void toggleShoppingOwned(s.id)}
                     />
@@ -229,7 +229,7 @@ export const BillsTab: React.FC = () => {
                 size="sm"
                 sweep={false}
                 material="tinted"
-                className="bg-[#e05a2b] text-white"
+                className="bg-slate-900 text-white dark:bg-white dark:text-slate-950"
                 onAction={async () => {
                   const amt = parseFloat(debtTotal);
                   if (!debtName.trim() || !Number.isFinite(amt) || amt <= 0) return;
@@ -295,7 +295,7 @@ export const BillsTab: React.FC = () => {
                 size="sm"
                 sweep={false}
                 material="tinted"
-                className="bg-[#e05a2b] text-white"
+                className="bg-slate-900 text-white dark:bg-white dark:text-slate-950"
                 onAction={async () => {
                   const price = parseFloat(histPrice);
                   if (!histName.trim() || !Number.isFinite(price) || price <= 0) return;

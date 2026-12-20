@@ -96,7 +96,7 @@ export const SummaryTab: React.FC = () => {
             -{formatAmount(expense, 2, state.privacy)}
           </p>
         </KuraGlassCard>
-        <KuraGlassCard className="p-4" accentColor="#e05a2b">
+        <KuraGlassCard className="p-4" accentColor="#38bdf8">
           <p className="text-xs opacity-65">{t(state.lang, 'คงเหลือสุทธิ', 'Net Cashflow')}</p>
           <p className="font-num mt-1 text-2xl font-bold">
             {net >= 0 ? '+' : ''}
@@ -122,7 +122,7 @@ export const SummaryTab: React.FC = () => {
             <div className="space-y-3">
               {byPocket.map(([name, val]) => {
                 const pct = expense > 0 ? Math.round((val / expense) * 100) : 0;
-                const pocketColor = state.pockets.find((p) => p.name === name)?.color || '#e05a2b';
+                const pocketColor = state.pockets.find((p) => p.name === name)?.color || '#38bdf8';
                 return (
                   <div key={name}>
                     <div className="mb-1 flex justify-between text-xs">
@@ -166,7 +166,7 @@ export const SummaryTab: React.FC = () => {
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
                       <div
-                        className="h-full rounded-full bg-[#e05a2b] transition-all duration-300"
+                        className="h-full rounded-full bg-sky-400 transition-all duration-300"
                         style={{ width: `${pct}%` }}
                       />
                     </div>

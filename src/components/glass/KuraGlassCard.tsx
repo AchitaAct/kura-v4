@@ -21,7 +21,13 @@ export const KuraGlassCard: React.FC<KuraGlassCardProps> = ({
   ...rest
 }) => {
   const { state } = useKura();
-  const { tint, blur, optics } = getKuraGlassOptics(state.dark, state.glassTint);
+  const { tint, blur, optics } = getKuraGlassOptics({
+    dark: state.dark,
+    glassTint: state.glassTint,
+    glassStyle: state.glassStyle,
+    glassRefraction: state.glassRefraction,
+    glassDispersion: state.glassDispersion,
+  });
 
   return (
     <GlassCard
@@ -31,7 +37,7 @@ export const KuraGlassCard: React.FC<KuraGlassCardProps> = ({
       live={live}
       optics={optics}
       className={cn(
-        'kura-glass-card relative overflow-hidden rounded-[24px] transition-transform duration-200',
+        'kura-glass-card relative overflow-hidden rounded-[26px] transition-transform duration-200',
         className
       )}
       {...rest}
