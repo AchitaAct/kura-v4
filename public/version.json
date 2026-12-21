@@ -1,7 +1,7 @@
 {
-  "version": "4.5.0",
-  "notes": "Phase 1 Clean React 19 + Tailwind v4 Rewrite with real liquidglass.onemorethink.dev WebGL2 components, iOS 26/27 Dark & Light Japanese Temple ambient backdrops, Hikido Gate splash, and live Code.gs sync",
-  "build": "2026-12-21-v450",
+  "version": "4.5.1",
+  "notes": "Apple WWDC25 Meet Liquid Glass 2-Layer Architecture on full v3.90 systems: crisp solid Content Layer + Scroll Edge Effects + real Liquid Glass strictly on Floating Header, Bottom Tab Bar, Segmented Tabs, Overlays, and Lift-on-Touch Switches/Sliders",
+  "build": "2026-12-21-v451",
   "released": "2026-12-21",
   "buildDate": "2026-12-21"
 }
