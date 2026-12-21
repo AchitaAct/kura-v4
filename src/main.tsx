@@ -1,23 +1,17 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import { V3GlassBridge } from '@/v3-glass-bridge';
+import '@/v4-native-glass.css';
 
-function mountGlassBridge() {
-  let rootEl = document.getElementById('kura-webgl-bridge-root');
-  if (!rootEl) {
-    rootEl = document.createElement('div');
-    rootEl.id = 'kura-webgl-bridge-root';
-    document.body.appendChild(rootEl);
-  }
-  ReactDOM.createRoot(rootEl).render(
-    <React.StrictMode>
-      <V3GlassBridge />
-    </React.StrictMode>
-  );
+// Clean up any leftover WebGL2 data-glass-host attributes from earlier cached sessions
+function cleanLegacyGlassHosts() {
+  document.querySelectorAll<HTMLElement>('[data-kura-webgl-host], [data-glass-host]').forEach((el) => {
+    delete el.dataset.glassHost;
+    delete el.dataset.glassReady;
+    delete el.dataset.glassTone;
+    delete el.dataset.kuraWebglHost;
+  });
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', mountGlassBridge, { once: true });
+  document.addEventListener('DOMContentLoaded', cleanLegacyGlassHosts, { once: true });
 } else {
-  mountGlassBridge();
+  cleanLegacyGlassHosts();
 }
