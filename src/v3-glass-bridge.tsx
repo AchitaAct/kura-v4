@@ -2,122 +2,95 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { GlassLayer, GlassStyles, type GlassOptics } from '@/components/liquid-glass';
 
-type SurfaceKind = 'nav' | 'card' | 'modal';
-
 interface TrackedHost {
   id: string;
   el: HTMLElement;
-  kind: SurfaceKind;
 }
 
-const NAV_SELECTORS = [
+/**
+ * Only attach real WebGL2 DOM-refraction GlassLayer to the 2-3 floating chrome bars
+ * (Header bar + Desktop/Mobile floating nav dock).
+ * Scrolling content cards (.k-card, goals, pockets) keep v3.90.0's native GPU CSS glass
+ * so mobile stays 60fps with zero shifted-canvas or ghost-header artifacts.
+ */
+const CHROME_SELECTORS = [
   'header.kura-header .header-bar-surface',
   'nav#mainNavDesktop',
   'nav#mainNavMobile',
 ].join(', ');
 
-const CARD_SELECTORS = [
-  '.k-card',
-  '[data-grid-pid]',
-].join(', ');
-
-const MODAL_SELECTORS = '.modal-card';
-
-let nextHostId = 1;
 const hostIdMap = new WeakMap<HTMLElement, string>();
+let nextId = 1;
 
 function getHostId(el: HTMLElement): string {
   let id = hostIdMap.get(el);
   if (!id) {
-    id = `kg_${nextHostId++}`;
+    id = `kc_${nextId++}`;
     hostIdMap.set(el, id);
   }
   return id;
 }
 
-function isElementVisible(el: HTMLElement): boolean {
+function isVisibleBar(el: HTMLElement): boolean {
   if (!el.isConnected) return false;
   const style = window.getComputedStyle(el);
   if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
     return false;
   }
-  const rect = el.getBoundingClientRect();
-  return rect.width >= 32 && rect.height >= 24;
+  const r = el.getBoundingClientRect();
+  return r.width >= 60 && r.height >= 28;
 }
 
 function readLgTint(): number {
   const raw = getComputedStyle(document.documentElement).getPropertyValue('--lg-tint').trim();
   const parsed = parseFloat(raw);
-  if (Number.isFinite(parsed)) {
-    return Math.max(0, Math.min(1, parsed));
-  }
-  return 0.42;
+  return Number.isFinite(parsed) ? Math.max(0, Math.min(1, parsed)) : 0.42;
 }
 
-function buildBezelOptics(dark: boolean, lgTint: number, kind: SurfaceKind): {
+function buildChromeOptics(dark: boolean, lgTint: number, isTouch: boolean): {
   tint: number;
   blur: number;
   optics: GlassOptics;
 } {
-  // Calibrated to iyinchao/liquid-glass-studio (RI 1.40, Dispersion 7.0, Light 90%, Opposite 80%, Dark Edge)
-  // + bilalgursen/liquid-glass real WebGL2 bezel refraction, reactive to v3.90.0's --lg-tint slider.
-  const isNav = kind === 'nav';
-  const isModal = kind === 'modal';
-
-  const tint = isModal
-    ? dark
-      ? 0.42 + lgTint * 0.30
-      : 0.56 + lgTint * 0.28
-    : isNav
-      ? dark
-        ? 0.20 + lgTint * 0.28
-        : 0.30 + lgTint * 0.32
-      : dark
-        ? 0.18 + lgTint * 0.30
-        : 0.28 + lgTint * 0.34;
-
-  const blur = isModal
-    ? 4.0 + lgTint * 4.5
-    : isNav
-      ? 1.0 + lgTint * 2.8
-      : 0.8 + lgTint * 3.2;
+  const tint = dark ? 0.24 + lgTint * 0.28 : 0.34 + lgTint * 0.30;
+  const blur = Math.round((1.5 + lgTint * 2.5) * 10) / 10;
 
   const optics: GlassOptics = {
     bendMode: 'bezel',
-    bendDepth: isNav ? 0.36 : 0.26,
-    refraction: isNav ? 1.75 : 1.55,
-    dispersion: isNav ? 0.72 : 0.58,
-    zoom: isNav ? 1.04 : 1.02,
-    rimShine: dark ? 0.88 : 0.72,
+    bendDepth: 0.32,
+    refraction: isTouch ? 1.45 : 1.65,
+    dispersion: isTouch ? 0.45 : 0.62,
+    zoom: 1.02,
+    rimShine: dark ? 0.82 : 0.68,
     light: 1.0,
-    rim: dark ? 1.25 : 1.05,
-    rimWidth: 1.15,
-    bevel: 1.1,
-    fresnel: dark ? 1.18 : 0.95,
-    inner: 0.88,
-    reflection: dark ? 0.88 : 0.72,
-    caustic: 0.78,
-    mirror: 1.0,
-    cursorLight: true,
-    tintColor: dark ? '#10131c' : '#ffffff',
+    rim: dark ? 1.15 : 1.0,
+    rimWidth: 1.1,
+    bevel: 1.05,
+    fresnel: dark ? 1.08 : 0.9,
+    inner: 0.85,
+    reflection: dark ? 0.82 : 0.68,
+    caustic: 0.65,
+    mirror: isTouch ? 0.6 : 0.95,
+    cursorLight: !isTouch,
+    tintColor: dark ? '#121010' : '#ffffff',
     borderColor: '#ffffff',
-    borderAlpha: dark ? 0.34 : 0.78,
+    borderAlpha: dark ? 0.30 : 0.76,
     borderWidth: 1,
     outlineColor: dark ? '#000000' : '#0f172a',
-    outlineAlpha: dark ? 0.52 : 0.10,
+    outlineAlpha: dark ? 0.48 : 0.10,
     outlineWidth: 1,
-    saturation: dark ? 1.55 : 1.4,
-    clearBlur: 0.18,
-    clearBlurEdge: 1.9,
-    frostMix: 0.45 + lgTint * 0.42,
-    frostEdge: 1.2,
-    shadow: isModal ? 1.15 : 0.95,
-    shadowSoftness: 1.1,
-    shadowOffset: 0.85,
+    saturation: dark ? 1.45 : 1.35,
+    clearBlur: 0.2,
+    clearBlurEdge: 1.7,
+    frostMix: 0.5 + lgTint * 0.38,
+    frostEdge: 1.15,
+    shadow: 0.85,
+    shadowSoftness: 1.05,
+    shadowOffset: 0.75,
     shadowFlush: true,
   };
 
-  return { tint, blur: Math.round(blur * 10) / 10, optics };
+  return { tint, blur, optics };
 }
 
 export const V3GlassBridge: React.FC = () => {
@@ -129,76 +102,78 @@ export const V3GlassBridge: React.FC = () => {
   );
   const [lgTint, setLgTint] = useState<number>(() => readLgTint());
   const [hosts, setHosts] = useState<TrackedHost[]>([]);
+  const isTouch = useMemo(
+    () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches,
+    []
+  );
 
-  // Watch html class/style/data-glass changes from v3.90.0 Settings
+  // Watch ONLY root html attributes (zero body subtree mutation loop!)
   useEffect(() => {
-    const syncRootAttrs = () => {
+    const syncRoot = () => {
       setDark(document.documentElement.classList.contains('dark'));
       setGlassOff(document.documentElement.getAttribute('data-glass') === 'off');
       setLgTint(readLgTint());
     };
 
-    syncRootAttrs();
-    const rootObserver = new MutationObserver(syncRootAttrs);
-    rootObserver.observe(document.documentElement, {
+    syncRoot();
+    const rootObs = new MutationObserver(syncRoot);
+    rootObs.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['class', 'style', 'data-glass', 'data-backdrop'],
+      attributeFilter: ['class', 'style', 'data-glass'],
     });
 
-    const onInput = () => {
-      const next = readLgTint();
-      setLgTint((prev) => (Math.abs(prev - next) > 0.005 ? next : prev));
+    let sliderTimer = 0;
+    const onSlider = (e: Event) => {
+      const target = e.target as HTMLInputElement | null;
+      if (!target || target.type !== 'range') return;
+      if (sliderTimer) window.clearTimeout(sliderTimer);
+      sliderTimer = window.setTimeout(() => {
+        const next = readLgTint();
+        setLgTint((prev) => (Math.abs(prev - next) > 0.01 ? next : prev));
+      }, 60);
     };
-    window.addEventListener('input', onInput, { passive: true });
-    window.addEventListener('change', onInput, { passive: true });
+
+    window.addEventListener('input', onSlider, { passive: true });
+    window.addEventListener('change', onSlider, { passive: true });
 
     return () => {
-      rootObserver.disconnect();
-      window.removeEventListener('input', onInput);
-      window.removeEventListener('change', onInput);
+      rootObs.disconnect();
+      if (sliderTimer) window.clearTimeout(sliderTimer);
+      window.removeEventListener('input', onSlider);
+      window.removeEventListener('change', onSlider);
     };
   }, []);
 
-  // Scan visible v3.90.0 glass surfaces and attach data-glass-host
+  // Scan ONLY the 2-3 floating chrome bars on load and viewport resize (no MutationObserver spam)
   useEffect(() => {
-    if (glassOff) {
+    const clearAll = () => {
       document.querySelectorAll<HTMLElement>('[data-kura-webgl-host]').forEach((el) => {
         delete el.dataset.glassHost;
         delete el.dataset.glassReady;
         delete el.dataset.kuraWebglHost;
       });
+    };
+
+    if (glassOff) {
+      clearAll();
       setHosts([]);
       return;
     }
 
-    let rafId = 0;
-    const scan = () => {
-      rafId = 0;
+    const scanChrome = () => {
       const found: TrackedHost[] = [];
       const seen = new Set<HTMLElement>();
 
-      const addMatches = (selector: string, kind: SurfaceKind, skipNested = false) => {
-        document.querySelectorAll<HTMLElement>(selector).forEach((el) => {
-          if (seen.has(el)) return;
-          if (!isElementVisible(el)) return;
-          if (skipNested) {
-            const parentCard = el.parentElement?.closest('.k-card, [data-grid-pid], .modal-card');
-            if (parentCard && parentCard !== el) return;
-          }
-          seen.add(el);
-          if (!el.hasAttribute('data-glass-host')) {
-            el.setAttribute('data-glass-host', '');
-            el.setAttribute('data-kura-webgl-host', '1');
-          }
-          found.push({ id: getHostId(el), el, kind });
-        });
-      };
+      document.querySelectorAll<HTMLElement>(CHROME_SELECTORS).forEach((el) => {
+        if (seen.has(el) || !isVisibleBar(el)) return;
+        seen.add(el);
+        if (!el.hasAttribute('data-glass-host')) {
+          el.setAttribute('data-glass-host', '');
+          el.setAttribute('data-kura-webgl-host', '1');
+        }
+        found.push({ id: getHostId(el), el });
+      });
 
-      addMatches(NAV_SELECTORS, 'nav', false);
-      addMatches(CARD_SELECTORS, 'card', true);
-      addMatches(MODAL_SELECTORS, 'modal', false);
-
-      // Clean up disconnected or hidden hosts
       document.querySelectorAll<HTMLElement>('[data-kura-webgl-host]').forEach((el) => {
         if (!seen.has(el)) {
           delete el.dataset.glassHost;
@@ -208,71 +183,54 @@ export const V3GlassBridge: React.FC = () => {
       });
 
       setHosts((prev) => {
-        if (
-          prev.length === found.length &&
-          prev.every((p, idx) => p.el === found[idx].el && p.kind === found[idx].kind)
-        ) {
+        if (prev.length === found.length && prev.every((p, i) => p.el === found[i].el)) {
           return prev;
         }
         return found;
       });
     };
 
-    const scheduleScan = () => {
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(scan);
-      }
+    const t1 = window.setTimeout(scanChrome, 250);
+    const t2 = window.setTimeout(scanChrome, 1200);
+    let resizeTimer = 0;
+    const onResize = () => {
+      if (resizeTimer) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(scanChrome, 200);
     };
-
-    // Initial scan after v3.90.0 finishes its first paint
-    const initTimer = window.setTimeout(scheduleScan, 180);
-    const secondTimer = window.setTimeout(scheduleScan, 900);
-
-    const domObserver = new MutationObserver(scheduleScan);
-    domObserver.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class', 'style', 'hidden'],
-    });
-
-    window.addEventListener('resize', scheduleScan, { passive: true });
-    window.addEventListener('click', scheduleScan, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
 
     return () => {
-      window.clearTimeout(initTimer);
-      window.clearTimeout(secondTimer);
-      if (rafId) window.cancelAnimationFrame(rafId);
-      domObserver.disconnect();
-      window.removeEventListener('resize', scheduleScan);
-      window.removeEventListener('click', scheduleScan);
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      if (resizeTimer) window.clearTimeout(resizeTimer);
+      window.removeEventListener('resize', onResize);
     };
   }, [glassOff]);
 
-  const navConfig = useMemo(() => buildBezelOptics(dark, lgTint, 'nav'), [dark, lgTint]);
-  const cardConfig = useMemo(() => buildBezelOptics(dark, lgTint, 'card'), [dark, lgTint]);
-  const modalConfig = useMemo(() => buildBezelOptics(dark, lgTint, 'modal'), [dark, lgTint]);
+  const cfg = useMemo(
+    () => buildChromeOptics(dark, lgTint, isTouch),
+    [dark, lgTint, isTouch]
+  );
 
   if (glassOff) return null;
 
   return (
     <>
       <GlassStyles />
-      {hosts.map(({ id, el, kind }) => {
-        const cfg = kind === 'nav' ? navConfig : kind === 'modal' ? modalConfig : cardConfig;
-        return createPortal(
+      {hosts.map(({ id, el }) =>
+        createPortal(
           <GlassLayer
             key={id}
             material="clear"
             tint={cfg.tint}
             blur={cfg.blur}
             optics={cfg.optics}
-            swell={kind === 'nav'}
+            swell={!isTouch}
             pull={false}
           />,
           el
-        );
-      })}
+        )
+      )}
     </>
   );
 };
