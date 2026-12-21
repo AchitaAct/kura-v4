@@ -1,5 +1,5 @@
 {
-  "version": "4.5.2",
+  "version": "4.5.3",
   "notes": "Apple WWDC25 Meet Liquid Glass 2-Layer Architecture on full v3.90 systems: crisp solid Content Layer + Scroll Edge Effects + real Liquid Glass strictly on Floating Header, Bottom Tab Bar, Segmented Tabs, Overlays, and Lift-on-Touch Switches/Sliders",
   "build": "2026-12-21-v451",
   "released": "2026-12-21",
