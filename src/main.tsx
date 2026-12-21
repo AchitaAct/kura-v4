@@ -116,7 +116,7 @@ async function syncAppleFloatingGlass() {
       mod.mountAppleFloatingGlass();
     }
   } catch (err) {
-    console.warn('[Kura v4.5.1] Floating WebGL2 fallback to GPU CSS:', err);
+    console.warn('[Kura v4.5.2] Floating WebGL2 fallback to GPU CSS:', err);
   }
 }
 

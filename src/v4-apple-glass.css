@@ -1,26 +1,30 @@
 /*
- * Kura v4.5.1 — Apple WWDC25 "Meet Liquid Glass" 2-Layer Architecture
+ * Kura v4.5.2 — Apple WWDC25 "Meet Liquid Glass" 2-Layer Architecture
  * Layer 1 (Content Layer): Crisp, readable, zero glass-on-glass, rich color in content.
- * Layer 2 (Floating Chrome & Controls): Real Liquid Glass ONLY on Header, Bottom Tab Bar,
- *   Segmented Tabs, Overlays, and Lift-on-Touch Switches/Sliders + Scroll Edge Effects.
+ * Layer 2 (Floating Chrome & Controls): Reactive Liquid Glass (WebGL2 + GPU CSS) on ALL
+ *   floating controls (Header cluster, Bottom/Desktop Tab Bar, Segmented Controls, Action Pills,
+ *   Filter Pills, Modals/Sheets, Toast, PIN Keypad) wired live to the iOS 27 Transparency Slider.
  */
 
 /* =========================================================================
    1. CONTENT LAYER — Strictly Solid/Soft Surface (NO Liquid Glass on Cards!)
    ========================================================================= */
-.k-card {
+.k-card,
+.kura-lg-pocket-card {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-html.dark .k-card {
+html.dark .k-card,
+html.dark .kura-lg-pocket-card {
   background: rgba(24, 18, 16, 0.94) !important;
   border: 1px solid rgba(255, 240, 220, 0.09) !important;
   box-shadow: 0 8px 22px -14px rgba(0, 0, 0, 0.65) !important;
 }
 
-html:not(.dark) .k-card {
+html:not(.dark) .k-card,
+html:not(.dark) .kura-lg-pocket-card {
   background: rgba(255, 255, 255, 0.95) !important;
   border: 1px solid rgba(15, 23, 42, 0.08) !important;
   box-shadow: 0 8px 22px -14px rgba(15, 23, 42, 0.12) !important;
@@ -28,7 +32,6 @@ html:not(.dark) .k-card {
 
 /* =========================================================================
    2. ADAPTIVE SCROLL EDGE EFFECTS (WWDC25 [00:08:50])
-   Gently dissolves scrolling content as it passes under Floating Header & Tab Bar
    ========================================================================= */
 .kura-scroll-edge-top,
 .kura-scroll-edge-bottom {
@@ -37,6 +40,7 @@ html:not(.dark) .k-card {
   right: 0;
   pointer-events: none;
   z-index: 35;
+  opacity: 1 !important;
   transition: opacity 0.25s ease;
 }
 
@@ -82,16 +86,15 @@ html:not(.dark) .kura-scroll-edge-bottom {
 
 html[data-glass="off"] .kura-scroll-edge-top,
 html[data-glass="off"] .kura-scroll-edge-bottom {
-  opacity: 0;
+  opacity: 0 !important;
 }
 
-/* Steady-state bottom breathing room so cards never collide with Bottom Tab Bar */
 main {
   padding-bottom: max(6.5rem, calc(env(safe-area-inset-bottom, 0px) + 5.75rem)) !important;
 }
 
 /* =========================================================================
-   3. FLOATING HEADER (Zero Outer Frame — Individual Floating Glass Pills)
+   3. FLOATING HEADER (Zero Outer Frame — Reactive Liquid Glass Controls)
    ========================================================================= */
 header.kura-header,
 header.kura-header .header-bar-surface {
@@ -102,30 +105,44 @@ header.kura-header .header-bar-surface {
   -webkit-backdrop-filter: none !important;
 }
 
-/* Brand pill — Regular Liquid Glass */
-html:not([data-glass="off"]) #brandHomeBtn {
+/* Ensure WebGL2-ready hosts stay transparent so real WebGL2 glass renders unobstructed */
+html:not([data-glass="off"]) [data-glass-host][data-glass-ready] {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Brand pill — Reactive Regular Liquid Glass (CSS fallback before WebGL2 ready) */
+html:not([data-glass="off"]) #brandHomeBtn:not([data-glass-ready]) {
   position: relative;
   padding: 6px 12px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.62);
-  backdrop-filter: blur(20px) saturate(185%);
-  -webkit-backdrop-filter: blur(20px) saturate(185%);
-  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: var(--lg-pill-bg-light, rgba(255, 255, 255, 0.48)) !important;
+  backdrop-filter: blur(var(--lg-blur, 18px)) saturate(var(--lg-sat, 1.8)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur, 18px)) saturate(var(--lg-sat, 1.8)) !important;
+  border: 1px solid rgba(255, 255, 255, var(--lg-rim-alpha-light, 0.72)) !important;
   box-shadow:
     inset 0 1px 0.7px rgba(255, 255, 255, 0.9),
-    0 6px 18px -8px rgba(15, 23, 42, 0.18);
+    0 6px 18px -8px rgba(15, 23, 42, 0.18) !important;
 }
 
-html.dark:not([data-glass="off"]) #brandHomeBtn {
-  background: rgba(34, 27, 24, 0.56);
-  border: 1px solid rgba(255, 242, 226, 0.20);
+html.dark:not([data-glass="off"]) #brandHomeBtn:not([data-glass-ready]) {
+  background: var(--lg-pill-bg-dark, rgba(34, 27, 24, 0.42)) !important;
+  border: 1px solid rgba(255, 242, 226, var(--lg-rim-alpha-dark, 0.22)) !important;
   box-shadow:
     inset 0 1px 0.8px rgba(255, 245, 232, 0.30),
     inset 0 -1px 0.6px rgba(0, 0, 0, 0.45),
-    0 8px 22px -8px rgba(0, 0, 0, 0.62);
+    0 8px 22px -8px rgba(0, 0, 0, 0.62) !important;
 }
 
-/* Top 3-Button Gooey Metaball Cluster (🔄 ? 👁️) — Shared Regular Glass Body */
+#brandHomeBtn {
+  padding: 6px 12px;
+  border-radius: 9999px;
+}
+
+/* Top 3-Button Gooey Metaball Cluster (🔄 ? 👁️) — Reactive Translucent Glass */
 .kura-goo-group {
   position: relative;
   display: inline-flex;
@@ -148,6 +165,13 @@ html.dark:not([data-glass="off"]) #brandHomeBtn {
   filter: url(#kuraLiquidGoo);
   -webkit-filter: url(#kuraLiquidGoo);
   will-change: transform;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+/* Show gooey metaball bridge only while actively pressing/sliding between the 3 buttons */
+.kura-goo-group[data-goo-active] .kura-goo-bg {
+  opacity: 1;
 }
 
 .kura-goo-dot {
@@ -155,13 +179,13 @@ html.dark:not([data-glass="off"]) #brandHomeBtn {
   height: 32px;
   border-radius: 9999px;
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.78);
+  background: var(--lg-pill-bg-light, rgba(255, 255, 255, 0.56));
   transition: transform 0.24s cubic-bezier(0.22, 1.45, 0.36, 1), background-color 0.2s ease;
   transform: scale(1);
 }
 
 html.dark .kura-goo-dot {
-  background: rgba(44, 36, 32, 0.90);
+  background: var(--lg-pill-bg-dark, rgba(44, 36, 32, 0.48));
 }
 
 .kura-goo-bridge {
@@ -170,14 +194,14 @@ html.dark .kura-goo-dot {
   width: 24px;
   height: 18px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.78);
+  background: var(--lg-pill-bg-light, rgba(255, 255, 255, 0.56));
   transform: translateY(-50%) scale(0.15);
   opacity: 0;
   transition: transform 0.24s cubic-bezier(0.22, 1.4, 0.36, 1), opacity 0.18s ease;
 }
 
 html.dark .kura-goo-bridge {
-  background: rgba(44, 36, 32, 0.90);
+  background: var(--lg-pill-bg-dark, rgba(44, 36, 32, 0.48));
 }
 
 .kura-goo-bridge[data-bridge="0"] { left: 33px; }
@@ -200,24 +224,7 @@ html.dark .kura-goo-bridge {
 html:not([data-glass="off"]) .kura-goo-group > button {
   position: relative;
   z-index: 2;
-  background: transparent !important;
-  border: 1px solid rgba(255, 255, 255, 0.55) !important;
-  box-shadow: inset 0 1px 0.6px rgba(255, 255, 255, 0.85) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
   transition: transform 0.22s cubic-bezier(0.22, 1.45, 0.36, 1), border-color 0.18s ease !important;
-}
-
-html.dark:not([data-glass="off"]) .kura-goo-group > button {
-  border: 1px solid rgba(255, 240, 220, 0.22) !important;
-  box-shadow:
-    inset 0 1px 0.8px rgba(255, 244, 228, 0.28),
-    inset 0 -1px 0.6px rgba(0, 0, 0, 0.35) !important;
-}
-
-html:not([data-glass="off"]) .kura-goo-group[data-goo-active] > button {
-  border-color: transparent !important;
-  box-shadow: none !important;
 }
 
 html:not([data-glass="off"]) .kura-goo-group > button.is-goo-pressed {
@@ -228,7 +235,7 @@ html:not([data-glass="off"]) .kura-goo-group > button.is-goo-pressed {
 html[data-glass="off"] .kura-goo-bg { display: none !important; }
 
 /* Primary CTA (+ บันทึก) — Selective Tinted Liquid Glass (WWDC25 [00:17:21]) */
-html:not([data-glass="off"]) #btnQuickLog {
+html:not([data-glass="off"]) #btnQuickLog:not([data-glass-ready]) {
   position: relative;
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.52),
@@ -237,37 +244,68 @@ html:not([data-glass="off"]) #btnQuickLog {
 }
 
 /* =========================================================================
-   4. FLOATING BOTTOM TAB BAR & SEGMENTED SUB-NAVS — Regular Liquid Glass
+   4. ALL FLOATING NAV BARS, SEGMENTED CONTROLS & ACTION PILLS
+      Wired 100% to --lg-nav-bg-*, --lg-pill-bg-*, --lg-blur, --lg-sat
    ========================================================================= */
-html:not([data-glass="off"]) nav#mainNavMobile,
-html:not([data-glass="off"]) nav#mainNavDesktop {
-  background: rgba(255, 255, 255, 0.60) !important;
-  backdrop-filter: blur(22px) saturate(190%) brightness(1.04) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(1.04) !important;
-  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+html:not([data-glass="off"]) .glass-nav:not([data-glass-ready]) {
+  background: var(--lg-nav-bg-light, rgba(255, 255, 255, 0.48)) !important;
+  backdrop-filter: blur(var(--lg-blur, 18px)) saturate(var(--lg-sat, 1.8)) brightness(1.03) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur, 18px)) saturate(var(--lg-sat, 1.8)) brightness(1.03) !important;
+  border: 1px solid rgba(255, 255, 255, var(--lg-rim-alpha-light, 0.76)) !important;
   box-shadow:
-    inset 0 1px 0.8px rgba(255, 255, 255, 0.94),
-    inset 0 -1px 0.6px rgba(15, 23, 42, 0.10),
-    0 14px 34px -12px rgba(15, 23, 42, 0.24) !important;
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0.6px rgba(15, 23, 42, 0.08),
+    0 12px 30px -12px rgba(15, 23, 42, 0.22) !important;
 }
 
-html.dark:not([data-glass="off"]) nav#mainNavMobile,
-html.dark:not([data-glass="off"]) nav#mainNavDesktop {
-  background: rgba(26, 21, 19, 0.58) !important;
-  backdrop-filter: blur(24px) saturate(185%) brightness(1.06) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(185%) brightness(1.06) !important;
-  border: 1px solid rgba(255, 240, 220, 0.22) !important;
+html.dark:not([data-glass="off"]) .glass-nav:not([data-glass-ready]) {
+  background: var(--lg-nav-bg-dark, rgba(28, 22, 19, 0.40)) !important;
+  backdrop-filter: blur(var(--lg-blur, 18px)) saturate(var(--lg-sat, 1.8)) brightness(1.05) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur, 18px)) saturate(var(--lg-sat, 1.8)) brightness(1.05) !important;
+  border: 1px solid rgba(255, 240, 220, var(--lg-rim-alpha-dark, 0.22)) !important;
   box-shadow:
-    inset 0 1px 0.9px rgba(255, 244, 228, 0.34),
-    inset 0 -1px 0.8px rgba(0, 0, 0, 0.50),
-    0 16px 38px -12px rgba(0, 0, 0, 0.72) !important;
+    inset 0 1px 0.9px rgba(255, 244, 228, 0.32),
+    inset 0 -1px 0.8px rgba(0, 0, 0, 0.48),
+    0 14px 34px -12px rgba(0, 0, 0, 0.68) !important;
+}
+
+/* ALL Floating Action Pills, Filter Pills, Back Buttons, Close Buttons (.lg-pill) */
+html:not([data-glass="off"]) .lg-pill:not([data-glass-ready]) {
+  background: var(--lg-pill-bg-light, rgba(255, 255, 255, 0.50)) !important;
+  backdrop-filter: blur(var(--lg-blur, 18px)) saturate(var(--lg-sat, 1.8)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur, 18px)) saturate(var(--lg-sat, 1.8)) !important;
+  border: 1px solid rgba(255, 255, 255, var(--lg-rim-alpha-light, 0.74)) !important;
+  box-shadow:
+    inset 0 1px 0.7px rgba(255, 255, 255, 0.90),
+    inset 0 -1px 0.5px rgba(15, 23, 42, 0.08),
+    0 6px 18px -8px rgba(15, 23, 42, 0.18) !important;
+}
+
+html.dark:not([data-glass="off"]) .lg-pill:not([data-glass-ready]) {
+  background: var(--lg-pill-bg-dark, rgba(42, 35, 31, 0.42)) !important;
+  backdrop-filter: blur(var(--lg-blur, 18px)) saturate(var(--lg-sat, 1.8)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur, 18px)) saturate(var(--lg-sat, 1.8)) !important;
+  border: 1px solid rgba(255, 240, 220, var(--lg-rim-alpha-dark, 0.22)) !important;
+  box-shadow:
+    inset 0 1px 0.8px rgba(255, 244, 228, 0.28),
+    inset 0 -1px 0.6px rgba(0, 0, 0, 0.42),
+    0 6px 18px -8px rgba(0, 0, 0, 0.58) !important;
+}
+
+/* Segmented & Tab Active Pill Slider */
+html:not([data-glass="off"]) .glass-pill-slider {
+  background: radial-gradient(circle at 35% 20%, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.58) 72%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.88) !important;
+  box-shadow:
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.96),
+    0 4px 12px -4px rgba(15, 23, 42, 0.16) !important;
 }
 
 html.dark:not([data-glass="off"]) .glass-pill-slider {
-  background: radial-gradient(circle at 35% 20%, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.08) 70%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  background: radial-gradient(circle at 35% 20%, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.09) 70%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.30) !important;
   box-shadow:
-    inset 0 1px 0.8px rgba(255, 255, 255, 0.44),
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.46),
     inset 0 -1px 0.8px rgba(0, 0, 0, 0.25),
     0 4px 12px -4px rgba(0, 0, 0, 0.45) !important;
 }
@@ -284,7 +322,6 @@ html:not([data-glass="off"]) .sub-nav button.active {
 
 /* =========================================================================
    5. LIFT INTO LIQUID GLASS ON TOUCH (Switches & Sliders — WWDC25 [00:04:10])
-   Quiet at rest, transforms into clear transparent liquid glass lens while touched
    ========================================================================= */
 html:not([data-glass="off"]) .kura-glass-switch .kura-glass-thumb {
   transition:
@@ -321,13 +358,55 @@ html:not([data-glass="off"]) input[type="range"]:active::-webkit-slider-thumb {
 }
 
 /* =========================================================================
-   6. FLOATING OVERLAYS (Modals / Dialogs / Search Clear Droplet)
+   6. FLOATING OVERLAYS (Modals / Sheets / Toast / PIN Keys / Search Droplet)
    ========================================================================= */
-html:not([data-glass="off"]) .modal-panel {
+html:not([data-glass="off"]) .modal-panel:not([data-glass-ready]) {
+  background: var(--lg-modal-bg-light, rgba(255, 255, 255, 0.68)) !important;
+  backdrop-filter: blur(var(--lg-blur, 22px)) saturate(var(--lg-sat, 1.85)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur, 22px)) saturate(var(--lg-sat, 1.85)) !important;
+  border: 1px solid rgba(255, 255, 255, var(--lg-rim-alpha-light, 0.78)) !important;
   animation: kuraAppleModalPop 0.26s cubic-bezier(0.22, 1.28, 0.36, 1);
   box-shadow:
-    inset 0 1px 0.9px rgba(255, 244, 228, 0.28),
-    0 24px 60px -16px rgba(0, 0, 0, 0.65);
+    inset 0 1px 0.9px rgba(255, 255, 255, 0.92),
+    0 24px 60px -16px rgba(15, 23, 42, 0.28) !important;
+}
+
+html.dark:not([data-glass="off"]) .modal-panel:not([data-glass-ready]) {
+  background: var(--lg-modal-bg-dark, rgba(28, 22, 19, 0.64)) !important;
+  backdrop-filter: blur(var(--lg-blur, 22px)) saturate(var(--lg-sat, 1.85)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur, 22px)) saturate(var(--lg-sat, 1.85)) !important;
+  border: 1px solid rgba(255, 240, 220, var(--lg-rim-alpha-dark, 0.22)) !important;
+  box-shadow:
+    inset 0 1px 0.9px rgba(255, 244, 228, 0.30),
+    0 24px 60px -16px rgba(0, 0, 0, 0.72) !important;
+}
+
+/* Floating Toast Notification Pill */
+html:not([data-glass="off"]) #toastBar:not([data-glass-ready]) {
+  background: var(--lg-nav-bg-light, rgba(255, 255, 255, 0.56)) !important;
+  backdrop-filter: blur(var(--lg-blur, 20px)) saturate(var(--lg-sat, 1.85)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur, 20px)) saturate(var(--lg-sat, 1.85)) !important;
+}
+
+html.dark:not([data-glass="off"]) #toastBar:not([data-glass-ready]) {
+  background: var(--lg-nav-bg-dark, rgba(32, 25, 22, 0.52)) !important;
+  backdrop-filter: blur(var(--lg-blur, 20px)) saturate(var(--lg-sat, 1.85)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur, 20px)) saturate(var(--lg-sat, 1.85)) !important;
+}
+
+/* PIN Keypad Floating Glass Keys */
+html:not([data-glass="off"]) .kura-pin-key {
+  background: var(--lg-pill-bg-light, rgba(255, 255, 255, 0.48)) !important;
+  backdrop-filter: blur(var(--lg-blur, 18px)) saturate(var(--lg-sat, 1.8)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur, 18px)) saturate(var(--lg-sat, 1.8)) !important;
+  border: 1px solid rgba(255, 255, 255, var(--lg-rim-alpha-light, 0.72)) !important;
+}
+
+html.dark:not([data-glass="off"]) .kura-pin-key {
+  background: var(--lg-pill-bg-dark, rgba(42, 35, 31, 0.44)) !important;
+  backdrop-filter: blur(var(--lg-blur, 18px)) saturate(var(--lg-sat, 1.8)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur, 18px)) saturate(var(--lg-sat, 1.8)) !important;
+  border: 1px solid rgba(255, 240, 220, var(--lg-rim-alpha-dark, 0.22)) !important;
 }
 
 @keyframes kuraAppleModalPop {
