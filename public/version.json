@@ -1,7 +1,7 @@
 {
-  "version": "4.3.2",
-  "notes": "Native iOS 26/27 Tab Bar Proportions & Smoked Charcoal Colors (23px crisp icons, 10.5px Thai labels, 62px smoked glass tray + 54px deep shaded active pill) + Unified Quick-Tap Press-and-Hold Droplet System (full navH+10 lifted droplet with fast snappy release)",
-  "build": "2026-12-20-v3880",
-  "released": "2026-12-20",
+  "version": "4.3.4",
+  "notes": "Fix OTA SemVer update check + Liquid Glass UI component upgrades (Button swell, Switch clear-glass knob, Slider magnifying lens, Search budding clear droplet, Dialog spring) + live Ultra Glass (WebGL2) toggle in Settings",
+  "build": "2026-12-21-v434",
+  "released": "2026-12-21",
   "buildDate": "2026-12-21"
 }
