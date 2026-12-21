@@ -1,7 +1,7 @@
 {
-  "version": "4.3.4",
-  "notes": "Fix OTA SemVer update check + Liquid Glass UI component upgrades (Button swell, Switch clear-glass knob, Slider magnifying lens, Search budding clear droplet, Dialog spring) + live Ultra Glass (WebGL2) toggle in Settings",
-  "build": "2026-12-21-v434",
+  "version": "4.5.0",
+  "notes": "Phase 1 Clean React 19 + Tailwind v4 Rewrite with real liquidglass.onemorethink.dev WebGL2 components, iOS 26/27 Dark & Light Japanese Temple ambient backdrops, Hikido Gate splash, and live Code.gs sync",
+  "build": "2026-12-21-v450",
   "released": "2026-12-21",
   "buildDate": "2026-12-21"
 }

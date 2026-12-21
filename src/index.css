@@ -1,0 +1,140 @@
+@import "tailwindcss";
+
+:root {
+  --font-main: 'IBM Plex Sans Thai', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --kura-accent: #EA580C;
+  --kura-accent-soft: #FB923C;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--font-main);
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* =========================================================================
+   iOS 26/27 + Japanese Temple Ambient Backdrops (Luminous so Liquid Glass pops!)
+   ========================================================================= */
+.kura-ambient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  transition: background 0.45s ease;
+}
+
+/* Dark Mode: Warm Temple Lantern + Midnight Indigo + Sakura Dusk */
+html.dark .kura-ambient-bg {
+  background:
+    radial-gradient(62% 48% at 14% 12%, rgba(234, 88, 12, 0.34) 0%, transparent 65%),
+    radial-gradient(56% 44% at 88% 18%, rgba(244, 63, 94, 0.24) 0%, transparent 62%),
+    radial-gradient(64% 52% at 75% 78%, rgba(56, 189, 248, 0.22) 0%, transparent 66%),
+    radial-gradient(58% 46% at 18% 84%, rgba(245, 158, 11, 0.20) 0%, transparent 64%),
+    linear-gradient(165deg, #0D0A12 0%, #15101A 45%, #120C10 100%);
+}
+
+/* Light Mode: iOS 26 Luminous Sky + Warm Washi Cream + Sakura Mist */
+html:not(.dark) .kura-ambient-bg {
+  background:
+    radial-gradient(64% 50% at 12% 10%, rgba(251, 146, 60, 0.32) 0%, transparent 64%),
+    radial-gradient(58% 46% at 88% 16%, rgba(244, 114, 182, 0.28) 0%, transparent 62%),
+    radial-gradient(66% 54% at 80% 82%, rgba(56, 189, 248, 0.30) 0%, transparent 66%),
+    radial-gradient(56% 44% at 16% 86%, rgba(250, 204, 21, 0.22) 0%, transparent 62%),
+    linear-gradient(165deg, #F8FAFC 0%, #FFF7ED 50%, #F0F9FF 100%);
+}
+
+/* Subtle Japanese Kumiko / Seigaiha geometric sheen so glass refraction bends visible texture */
+.kura-ambient-grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.28;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.22) 1px, transparent 0);
+  background-size: 26px 26px;
+}
+
+html:not(.dark) .kura-ambient-grid {
+  opacity: 0.35;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(15, 23, 42, 0.10) 1px, transparent 0);
+}
+
+/* =========================================================================
+   iOS 27 Dark Edges + Clear Glass vs Solid Mode (Unmistakable Contrast!)
+   ========================================================================= */
+.kura-surface-card {
+  border-radius: 26px;
+  transition: background-color 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+/* Solid Mode: Crisp opaque card (zero transparency, zero blur) */
+html[data-glass="off"] .kura-surface-card {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(15, 23, 42, 0.10) !important;
+  box-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.14) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.dark[data-glass="off"] .kura-surface-card {
+  background: #1A161E !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.6) !important;
+}
+
+/* iOS 27 Dark Edge rim helper on clear glass surfaces */
+html:not([data-glass="off"]) .kura-ios27-edge {
+  box-shadow:
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.65),
+    inset 0 -1px 0.8px rgba(0, 0, 0, 0.16),
+    0 0 0 0.5px rgba(0, 0, 0, 0.12),
+    0 18px 40px -18px rgba(15, 23, 42, 0.28);
+}
+
+html.dark:not([data-glass="off"]) .kura-ios27-edge {
+  box-shadow:
+    inset 0 1px 0.9px rgba(255, 245, 235, 0.30),
+    inset 0 -1px 0.9px rgba(0, 0, 0, 0.55),
+    0 0 0 0.5px rgba(255, 255, 255, 0.14),
+    0 20px 44px -16px rgba(0, 0, 0, 0.72);
+}
+
+/* Smooth horizontal strip scrolling */
+.kura-scroll-x {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.kura-scroll-x::-webkit-scrollbar {
+  display: none;
+}
+
+/* =========================================================================
+   Kura Hikido Wooden Temple Gate Splash
+   ========================================================================= */
+.hikido-door-left,
+.hikido-door-right {
+  transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.hikido-opening .hikido-door-left {
+  transform: translateX(-102%);
+}
+
+.hikido-opening .hikido-door-right {
+  transform: translateX(102%);
+}
