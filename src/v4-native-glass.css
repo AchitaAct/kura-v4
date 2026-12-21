@@ -1,8 +1,8 @@
 /*
- * Kura v4.3.2 — Zero-Heat GPU-Native Liquid Glass UI Kit
- * Inspired by Apple iOS 26 Liquid Glass, bilalgursen/liquid-glass, and iyinchao/liquid-glass-studio.
- * Uses 100% Safari/Chrome hardware-composited backdrop-filter + specular rim lighting + spring transforms.
- * ZERO WebGL2 dom-snapshot cloning -> ice-cold phone, 60fps scrolling, zero fixed-nav ghosting.
+ * Kura v4.3.3 — Zero-Heat GPU-Native Liquid Glass UI Kit
+ * Inspired by liquidglass.onemorethink.dev/docs (Button Group metaball merge,
+ * Button/Action Button spring, Tabs lens, Slider lens thumb, Switch glass knob).
+ * ZERO WebGL2 dom-snapshot cloning -> ice-cold phone, 60fps scrolling, zero ghosting.
  */
 
 /* 1. Header: ZERO weird outer wrapper frame — only individual floating pills are glass */
@@ -15,7 +15,145 @@ header.kura-header .header-bar-surface {
   -webkit-backdrop-filter: none !important;
 }
 
-/* 2. Floating Mobile & Desktop Navigation Dock — Hardware GPU Liquid Glass (zero ghosting) */
+/* 2. Top Header 3-Button Gooey Metaball Cluster (🔄 ? 👁️) — Liquid Glass Merge */
+.kura-goo-group {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px;
+  touch-action: none;
+  isolation: isolate;
+}
+
+.kura-goo-bg {
+  position: absolute;
+  inset: -6px;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 0;
+  filter: url(#kuraLiquidGoo);
+  -webkit-filter: url(#kuraLiquidGoo);
+  will-change: transform;
+}
+
+.kura-goo-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.78);
+  transition: transform 0.24s cubic-bezier(0.22, 1.45, 0.36, 1), background-color 0.2s ease;
+  transform: scale(1);
+}
+
+html.dark .kura-goo-dot {
+  background: rgba(44, 36, 32, 0.92);
+}
+
+/* Liquid neck bridges between dot 0-1 and dot 1-2 that fuse under #kuraLiquidGoo */
+.kura-goo-bridge {
+  position: absolute;
+  top: 50%;
+  width: 24px;
+  height: 18px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.78);
+  transform: translateY(-50%) scale(0.15);
+  opacity: 0;
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1.4, 0.36, 1),
+    opacity 0.18s ease;
+}
+
+html.dark .kura-goo-bridge {
+  background: rgba(44, 36, 32, 0.92);
+}
+
+.kura-goo-bridge[data-bridge="0"] {
+  left: 33px;
+}
+
+.kura-goo-bridge[data-bridge="1"] {
+  left: 71px;
+}
+
+/* Active liquid swell & metaball fusion states */
+.kura-goo-group[data-goo-active="0"] .kura-goo-dot[data-dot="0"] {
+  transform: scale(1.22) translateX(2px);
+}
+.kura-goo-group[data-goo-active="0"] .kura-goo-dot[data-dot="1"] {
+  transform: scale(1.06) translateX(-1px);
+}
+.kura-goo-group[data-goo-active="0"] .kura-goo-bridge[data-bridge="0"] {
+  opacity: 1;
+  transform: translateY(-50%) scale(1.08, 1.0);
+}
+
+.kura-goo-group[data-goo-active="1"] .kura-goo-dot[data-dot="1"] {
+  transform: scale(1.24);
+}
+.kura-goo-group[data-goo-active="1"] .kura-goo-dot[data-dot="0"] {
+  transform: scale(1.06) translateX(1.5px);
+}
+.kura-goo-group[data-goo-active="1"] .kura-goo-dot[data-dot="2"] {
+  transform: scale(1.06) translateX(-1.5px);
+}
+.kura-goo-group[data-goo-active="1"] .kura-goo-bridge[data-bridge="0"],
+.kura-goo-group[data-goo-active="1"] .kura-goo-bridge[data-bridge="1"] {
+  opacity: 1;
+  transform: translateY(-50%) scale(1.12, 1.02);
+}
+
+.kura-goo-group[data-goo-active="2"] .kura-goo-dot[data-dot="2"] {
+  transform: scale(1.22) translateX(-2px);
+}
+.kura-goo-group[data-goo-active="2"] .kura-goo-dot[data-dot="1"] {
+  transform: scale(1.06) translateX(1px);
+}
+.kura-goo-group[data-goo-active="2"] .kura-goo-bridge[data-bridge="1"] {
+  opacity: 1;
+  transform: translateY(-50%) scale(1.08, 1.0);
+}
+
+/* Crisp foreground icons on Layer 2 (never blurred by SVG filter) */
+html:not([data-glass="off"]) .kura-goo-group > button {
+  position: relative;
+  z-index: 2;
+  background: transparent !important;
+  border: 1px solid rgba(255, 255, 255, 0.55) !important;
+  box-shadow: inset 0 1px 0.6px rgba(255, 255, 255, 0.85) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: transform 0.22s cubic-bezier(0.22, 1.45, 0.36, 1), border-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+html.dark:not([data-glass="off"]) .kura-goo-group > button {
+  border: 1px solid rgba(255, 240, 220, 0.22) !important;
+  box-shadow:
+    inset 0 1px 0.8px rgba(255, 244, 228, 0.28),
+    inset 0 -1px 0.6px rgba(0, 0, 0, 0.35) !important;
+}
+
+html:not([data-glass="off"]) .kura-goo-group[data-goo-active] > button {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html:not([data-glass="off"]) .kura-goo-group > button.is-goo-pressed {
+  transform: scale(1.12) !important;
+  color: var(--ink) !important;
+}
+
+/* Hide gooey underlay cleanly if user disables glass */
+html[data-glass="off"] .kura-goo-bg {
+  display: none !important;
+}
+
+/* 3. Floating Mobile & Desktop Navigation Dock — Hardware GPU Liquid Glass (zero ghosting) */
 html:not([data-glass="off"]) nav#mainNavMobile,
 html:not([data-glass="off"]) nav#mainNavDesktop {
   background: rgba(255, 255, 255, 0.56) !important;
@@ -40,28 +178,90 @@ html.dark:not([data-glass="off"]) nav#mainNavDesktop {
     0 16px 36px -12px rgba(0, 0, 0, 0.68) !important;
 }
 
-/* Active travelling lens pill inside nav */
-html.dark:not([data-glass="off"]) nav#mainNavMobile .glass-pill-slider,
-html.dark:not([data-glass="off"]) nav#mainNavDesktop .glass-pill-slider {
-  background: radial-gradient(circle at 35% 20%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08) 70%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.26) !important;
+/* Active travelling lens pill inside nav & sub-nav tabs */
+html.dark:not([data-glass="off"]) .glass-pill-slider {
+  background: radial-gradient(circle at 35% 20%, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.08) 70%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
   box-shadow:
-    inset 0 1px 0.8px rgba(255, 255, 255, 0.42),
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.44),
     inset 0 -1px 0.8px rgba(0, 0, 0, 0.25),
     0 4px 12px -4px rgba(0, 0, 0, 0.45) !important;
 }
 
-/* 3. Buttons, Action Buttons & Button Groups — Tactile Liquid Glass Spring */
+/* 4. Horizontal Scroll Strips — Fix Goals & Budgets (#planFilterBar), Bills (#billsFilterBar) & Chips */
+#planFilterBar,
+#billsFilterBar {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  -webkit-overflow-scrolling: touch !important;
+  touch-action: pan-x !important;
+  overscroll-behavior-x: contain !important;
+  scrollbar-width: none !important;
+  gap: 6px !important;
+  padding: 2px 1.5rem 4px 1px !important;
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent 100%);
+}
+
+#planFilterBar::-webkit-scrollbar,
+#billsFilterBar::-webkit-scrollbar {
+  display: none !important;
+}
+
+#planFilterBar > *,
+#billsFilterBar > * {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  touch-action: pan-x !important;
+}
+
+.k-chip-strip {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* 5. Prevent Text Wrapping Inside Pill / Action / Settings Buttons */
+button.lg-pill,
+button.btn-accent,
+button.kura-glass-pill,
+#btnToggleStartHidden,
+#btnTestPin,
+#btnSetupPin,
+#btnResetBillsMonth,
+[data-bill-cycle],
+[data-pf] {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+/* Let left text column in Settings rows shrink cleanly so right buttons never wrap */
+.k-card > div.flex.items-center.justify-between > div:first-child {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.k-card > div.flex.items-center.justify-between > div:last-child:not(:first-child) {
+  flex-shrink: 0;
+}
+
+/* 6. Buttons, Action Buttons & Button Groups — Tactile Liquid Glass Spring */
 html:not([data-glass="off"]) :is(button, .glass-btn, .pill-btn) {
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.18s cubic-bezier(0.22, 1.35, 0.36, 1), filter 0.16s ease, border-color 0.16s ease;
+  transition: transform 0.2s cubic-bezier(0.22, 1.38, 0.36, 1), filter 0.16s ease, border-color 0.16s ease, box-shadow 0.18s ease;
 }
 
 html:not([data-glass="off"]) :is(button, .glass-btn, .pill-btn):active:not(:disabled) {
-  transform: scale(0.965);
+  transform: scale(0.96);
 }
 
-/* 4. Cards (.k-card) — Crisp Single Specular Rim (Zero Double Borders) */
+/* 7. Cards (.k-card) — Crisp Single Specular Rim (Zero Double Borders) */
 html.dark:not([data-glass="off"]) .k-card {
   box-shadow:
     inset 0 1px 0.6px rgba(255, 244, 228, 0.18),
@@ -75,7 +275,7 @@ html:not(.dark):not([data-glass="off"]) .k-card {
     0 10px 26px -14px rgba(15, 23, 42, 0.12);
 }
 
-/* 5. Inputs, Search, Selects & Date Reels — Recessed Frosted Glass */
+/* 8. Inputs, Search, Selects & Date Reels — Recessed Frosted Glass */
 html:not([data-glass="off"]) :is(input[type="text"], input[type="search"], input[type="number"], input[type="date"], input[type="month"], select, textarea) {
   transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
 }
@@ -85,23 +285,28 @@ html.dark:not([data-glass="off"]) :is(input[type="text"], input[type="search"], 
   box-shadow: 0 0 0 3px rgba(255, 240, 220, 0.10), inset 0 1px 0.6px rgba(255, 255, 255, 0.18) !important;
 }
 
-/* 6. Range Sliders — Glossy Liquid Glass Magnifying Thumb */
+/* 9. Range Sliders — Glossy Liquid Glass Magnifying Lens Thumb */
 html:not([data-glass="off"]) input[type="range"]::-webkit-slider-thumb {
-  transition: transform 0.18s cubic-bezier(0.22, 1.4, 0.36, 1), box-shadow 0.18s ease;
+  transition: transform 0.2s cubic-bezier(0.22, 1.42, 0.36, 1), box-shadow 0.18s ease;
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.85),
+    inset 0 1px 1px rgba(255, 255, 255, 0.88),
     0 3px 10px rgba(0, 0, 0, 0.35);
 }
 
 html:not([data-glass="off"]) input[type="range"]:active::-webkit-slider-thumb {
-  transform: scale(1.18);
+  transform: scaleX(1.26) scaleY(1.12);
+  box-shadow:
+    inset 0 1px 1.2px rgba(255, 255, 255, 0.95),
+    0 4px 14px rgba(0, 0, 0, 0.42);
 }
 
-/* 7. Switches & Checkboxes — Tactile Specular Cap */
-html:not([data-glass="off"]) input[type="checkbox"] {
-  transition: transform 0.16s cubic-bezier(0.22, 1.4, 0.36, 1), box-shadow 0.16s ease;
+/* 10. Switches & Checkboxes — Swelling Clear Glass Cap */
+html:not([data-glass="off"]) input[type="checkbox"],
+html:not([data-glass="off"]) .kura-glass-switch {
+  transition: transform 0.18s cubic-bezier(0.22, 1.42, 0.36, 1), box-shadow 0.18s ease;
 }
 
-html:not([data-glass="off"]) input[type="checkbox"]:active {
-  transform: scale(0.92);
+html:not([data-glass="off"]) input[type="checkbox"]:active,
+html:not([data-glass="off"]) .kura-glass-switch:active {
+  transform: scale(0.95);
 }
