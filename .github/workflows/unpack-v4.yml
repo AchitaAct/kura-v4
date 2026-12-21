@@ -1,170 +1,166 @@
 name: Unpack & Deploy Kura v4
 
-
-
 on:
-
   workflow_dispatch:
-
     inputs:
-
       drive_file_id:
-
-        description: 'Google Drive File ID ของไฟล์ ZIP (เว้นว่างเพื่อใช้ ZIP ใน repo)'
-
+        description: 'Google Drive File ID ของไฟล์ ZIP (เว้นว่างเพื่อดึงเวอร์ชัน v4 ล่าสุดอัตโนมัติ)'
         required: false
-
+        default: ''
+      release_version:
+        description: 'ชื่อเวอร์ชันสำหรับ commit message (เว้นว่างเพื่อใช้เวอร์ชันที่ตรวจพบอัตโนมัติ)'
+        required: false
         default: ''
 
-      release_version:
-
-        description: 'ชื่อเวอร์ชันสำหรับ commit message (เช่น v4.1.0)'
-
-        required: false
-
-        default: 'v4.1.0'
-
-
-
 permissions:
-
   contents: write
-
   pages: write
-
   id-token: write
 
-
-
 concurrency:
-
   group: "pages"
-
   cancel-in-progress: false
 
-
-
 jobs:
-
   unpack:
-
     runs-on: ubuntu-latest
-
     steps:
-
       - name: Checkout
-
         uses: actions/checkout@v4
 
+      - name: Resolve latest v4 ZIP from Kura Releases
+        id: resolve
+        env:
+          MANUAL_ID: ${{ inputs.drive_file_id }}
+          MANUAL_VER: ${{ inputs.release_version }}
+        run: |
+          python3 - << 'PYEOF'
+          import html
+          import os
+          import re
+          import sys
+          import urllib.request
 
+          manual_id = os.environ.get("MANUAL_ID", "").strip()
+          manual_ver = os.environ.get("MANUAL_VER", "").strip()
+          out_path = os.environ["GITHUB_OUTPUT"]
+
+          if manual_id:
+              ver = manual_ver or "v4-manual"
+              print(f"Using manual File ID: {manual_id} ({ver})")
+              with open(out_path, "a") as f:
+                  f.write(f"file_id={manual_id}\n")
+                  f.write(f"version={ver}\n")
+              sys.exit(0)
+
+          parent_id = "1KGrjOXDeyRjBMufuhXXUHBoYSolGLO-g"
+          req = urllib.request.Request(
+              f"https://drive.google.com/embeddedfolderview?id={parent_id}#list",
+              headers={"User-Agent": "Mozilla/5.0"},
+          )
+          page = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "ignore")
+
+          folders = []
+          for m in re.finditer(
+              r'/drive/folders/([A-Za-z0-9_-]+)[^>]*>.*?class="flip-entry-title">([^<]+)<',
+              page,
+              re.S,
+          ):
+              fid, name = m.group(1), html.unescape(m.group(2)).strip()
+              vm = re.match(r"^v(4)\.(\d+)\.(\d+)-vite-react$", name)
+              if vm:
+                  semver = (int(vm.group(1)), int(vm.group(2)), int(vm.group(3)))
+                  folders.append(
+                      (semver, f"v{vm.group(1)}.{vm.group(2)}.{vm.group(3)}", fid, name)
+                  )
+
+          if not folders:
+              print(
+                  "ERROR: No v4.x.y-vite-react release folder found in Kura Releases",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          folders.sort(reverse=True)
+          _, latest_ver, folder_id, folder_name = folders[0]
+          print(f"Latest release folder: {folder_name} ({folder_id})")
+
+          req2 = urllib.request.Request(
+              f"https://drive.google.com/embeddedfolderview?id={folder_id}#list",
+              headers={"User-Agent": "Mozilla/5.0"},
+          )
+          subpage = urllib.request.urlopen(req2, timeout=30).read().decode("utf-8", "ignore")
+
+          zips = []
+          for m in re.finditer(
+              r'/file/d/([A-Za-z0-9_-]+)/[^>]*>.*?class="flip-entry-title">([^<]+)<',
+              subpage,
+              re.S,
+          ):
+              zid, zname = m.group(1), html.unescape(m.group(2)).strip()
+              if zname.endswith(".zip"):
+                  zips.append((zid, zname))
+
+          if not zips:
+              print(f"ERROR: No .zip file found inside {folder_name}", file=sys.stderr)
+              sys.exit(1)
+
+          zip_id, zip_name = zips[0]
+          ver = manual_ver or latest_ver
+          print(f"Auto-detected ZIP: {zip_name} ({zip_id}) -> {ver}")
+
+          with open(out_path, "a") as f:
+              f.write(f"file_id={zip_id}\n")
+              f.write(f"version={ver}\n")
+          PYEOF
 
       - name: Download ZIP from Google Drive
-
-        if: ${{ inputs.drive_file_id != '' }}
-
         run: |
-
           pip install -q gdown
-
-          gdown "${{ inputs.drive_file_id }}" -O release.zip
-
-
-
-      - name: Use local ZIP fallback
-
-        if: ${{ inputs.drive_file_id == '' }}
-
-        run: cp kura-v4.0.0-vite-react.zip release.zip
-
-
+          gdown "${{ steps.resolve.outputs.file_id }}" -O release.zip
 
       - name: Unpack ZIP cleanly
-
         run: |
-
           rm -rf src public
-
           unzip -o release.zip -x ".github/workflows/*"
-
           rm -f release.zip kura-v4.0.0-vite-react.zip
 
-
-
       - name: Commit unpacked source
-
         run: |
-
           git config user.name "github-actions[bot]"
-
           git config user.email "github-actions[bot]@users.noreply.github.com"
-
           git add -A
-
-          git diff --cached --quiet || git commit -m "chore: deploy Kura ${{ inputs.release_version }}"
-
+          git diff --cached --quiet || git commit -m "chore: deploy Kura ${{ steps.resolve.outputs.version }}"
           git push
 
-
-
   deploy:
-
     needs: unpack
-
     runs-on: ubuntu-latest
-
     environment:
-
       name: github-pages
-
     steps:
-
       - name: Checkout latest main
-
         uses: actions/checkout@v4
-
         with:
-
           ref: main
 
-
-
       - name: Setup Node 22
-
         uses: actions/setup-node@v4
-
         with:
-
           node-version: 22
 
-
-
       - name: Install & Build
-
         run: |
-
           npm install
-
           npm run build
 
-
-
       - name: Setup Pages
-
         uses: actions/configure-pages@v5
 
-
-
       - name: Upload artifact
-
         uses: actions/upload-pages-artifact@v3
-
         with:
-
           path: ./dist
 
-
-
       - name: Deploy to GitHub Pages
-
         uses: actions/deploy-pages@v4
-
